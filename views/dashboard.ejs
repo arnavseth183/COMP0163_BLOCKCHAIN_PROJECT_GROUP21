@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/countries.js"></script>
+</head>
+<body>
+  <header><h1>Welcome, <%= user.name %></h1></header>
+  <main>
+    <p style="margin-bottom:14px">
+      <a href="/protocol"><strong>TRUST-INVOICE Console</strong></a> ·
+      <a href="/explorer">Block Explorer</a> ·
+      <a href="/report">Protocol Report</a>
+      <% if (user.role === "bank" || user.role === "admin") { %> · <a href="/admin">Admin Ledger</a><% } %>
+       · <a href="/logout">Logout</a>
+    </p>
+    <p><strong>Country:</strong> <%= user.country %></p>
+    <p><strong>Wallet:</strong> <code><%= user.walletAddress || "not provisioned" %></code></p>
+    <p><strong>On-chain balance (Gateway):</strong>
+      <% if (onchain) { %><%= onchain.formatted %> mUSDC
+      <% } else { %><em>chain unavailable</em><% } %>
+      <% if (typeof tiOn !== "undefined" && tiOn) { %>
+        · <strong>TRUST-INVOICE:</strong> <%= tiBal ? tiBal.formatted : "0" %> TI-USDC
+      <% } %>
+    </p>
+
+    <% if (typeof message !== "undefined") { %>
+      <div class="msg"><%= message %></div>
+    <% } %>
+
+    <% if (user.role === "admin") { %>
+      <section class="card">
+        <h3>Admin Access</h3>
+        <p class="msg">Admin accounts are <strong>read-only</strong> — you can view the
+        <a href="/admin">Admin Ledger</a> (all accounts, transactions and payments) and
+        <a href="/status">Ledger Status</a>, but cannot make transactions.</p>
+      </section>
+    <% } else { %>
+    <section>
+      <h3>Make a Transaction</h3>
+      <form id="transferForm" action="/transfer" method="POST">
+        <input type="hidden" name="senderEmail" value="<%= user.email %>">
+        <label>Receiver Email:</label><input type="text" name="receiverEmail" required><br>
+        <label>Amount (mUSDC):</label><input type="number" name="amount" step="0.000001" min="0.000001" required><br>
+        <label>Sender Country:</label>
+        <select name="senderCountry" id="senderCountry" required></select><br>
+        <label>Receiver Country:</label>
+        <select name="receiverCountry" id="receiverCountry" required></select><br>
+        <p id="feePreview" style="color:#666;font-size:0.9em"></p>
+        <button type="submit" id="transferBtn">Transfer</button>
+      </form>
+      <div id="transferResult"></div>
+      <script>
+        (function () {
+          const userCountry = "<%= user.country || "" %>";
+          for (const [id, preselect] of [["senderCountry", userCountry], ["receiverCountry", ""]]) {
+            const sel = document.getElementById(id);
+            const blank = document.createElement("option");
+            blank.value = ""; blank.textContent = "Select country"; blank.disabled = true; blank.selected = true;
+            sel.appendChild(blank);
+            for (const c of window.COUNTRIES) {
+              const opt = document.createElement("option");
+              opt.value = c; opt.textContent = c;
+              if (c === preselect) { opt.selected = true; blank.selected = false; }
+              sel.appendChild(opt);
+            }
+          }
+        })();
+        const amountEl = document.querySelector('input[name="amount"]');
+        const countryEl = document.getElementById('senderCountry');
+        const preview = document.getElementById('feePreview');
+        async function updateFee() {
+          const amount = parseFloat(amountEl.value);
+          const country = countryEl.value.trim();
+          if (!country) { preview.textContent = ''; return; }
+          try {
+            const r = await fetch(`/api/fees?country=${encodeURIComponent(country)}&amount=${amount || 0}`);
+            const d = await r.json();
+            preview.textContent = Number.isFinite(amount) && amount > 0
+              ? `Fee for ${country}: ${(d.rate*100).toFixed(2)}% = ${d.fee.toFixed(2)} (total debit ${d.total.toFixed(2)})`
+              : `Fee rate for ${country}: ${(d.rate*100).toFixed(2)}%`;
+          } catch { preview.textContent = ''; }
+        }
+        amountEl.addEventListener('input', updateFee);
+        countryEl.addEventListener('input', updateFee);
+        countryEl.addEventListener('change', updateFee);
+
+        // Submit via fetch so the confirmation renders inline — the page
+        // (and all forms/state) stays put instead of navigating away.
+        document.getElementById('transferForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('transferBtn');
+          const res = document.getElementById('transferResult');
+          btn.disabled = true; btn.textContent = 'Processing on-chain…';
+          res.innerHTML = '<p style="color:#666">Submitting transaction to the ledger…</p>';
+          try {
+            const r = await fetch('/transfer', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams(new FormData(e.target)).toString(),
+            });
+            const html = await r.text();
+            res.innerHTML = html;
+            if (html.includes('settled on-chain')) {
+              // Keep the confirmation visible across the reload, then refresh
+              // so balances and Recent Activity pick up the new transaction.
+              sessionStorage.setItem('tcTransferResult', html);
+              setTimeout(() => location.reload(), 2500);
+            }
+          } catch (err) {
+            res.innerHTML = '<p style="color:#c00">Network error — please try again.</p>';
+          } finally {
+            btn.disabled = false; btn.textContent = 'Transfer';
+          }
+        });
+
+        // Re-show the last confirmation after the auto-refresh reload.
+        const saved = sessionStorage.getItem('tcTransferResult');
+        if (saved) {
+          sessionStorage.removeItem('tcTransferResult');
+          document.getElementById('transferResult').innerHTML = saved;
+        }
+      </script>
+    </section>
+
+    <section>
+      <h3>Smart Contracts <a href="/explorer" style="font-size:0.8em">(block explorer →)</a></h3>
+      <% if (typeof contractsOn !== "undefined" && contractsOn) { %>
+
+        <details>
+          <summary><strong>Timelock Vault</strong> — lock mUSDC, early exit pays 10% penalty</summary>
+          <form action="/api/vault/deposit" method="POST">
+            <label>Amount (mUSDC):</label><input type="number" name="amount" step="0.000001" min="0.000001" required>
+            <label>Lock (days, 0=default 30):</label><input type="number" name="lockDays" min="0" step="1" value="0">
+            <button type="submit">Deposit to Vault</button>
+          </form>
+          <% if (typeof vaults !== "undefined" && vaults.length) { %>
+            <table border="1" cellpadding="6" style="border-collapse:collapse;margin-top:8px">
+              <tr><th>#</th><th>Principal</th><th>Unlocks</th><th>Penalty</th><th>Status</th><th></th></tr>
+              <% vaults.forEach(function(v){ %>
+              <tr>
+                <td><%= v.id %></td><td><%= v.principal %></td>
+                <td><%= new Date(v.unlockAt*1000).toISOString().slice(0,10) %></td>
+                <td><%= (v.penaltyBps/100).toFixed(1) %>%</td>
+                <td><%= v.exited ? "closed" : "locked" %></td>
+                <td><% if (!v.exited) { %><form action="/api/vault/withdraw" method="POST" style="display:inline"><input type="hidden" name="vaultId" value="<%= v.id %>"><button type="submit">Withdraw</button></form><% } %></td>
+              </tr>
+              <% }); %>
+            </table>
+          <% } else { %><p><em>No vault positions yet.</em></p><% } %>
+        </details>
+
+        <details>
+          <summary><strong>Payment Splitter</strong> — split a deposit 60/40 between payees</summary>
+          <form action="/api/splitter/deposit" method="POST">
+            <label>Amount (mUSDC):</label><input type="number" name="amount" step="0.000001" min="0.000001" required>
+            <button type="submit">Deposit &amp; Split</button>
+          </form>
+          <form action="/api/splitter/release" method="POST" style="margin-top:6px">
+            <label>Claim share for address:</label><input type="text" name="payee" placeholder="0x... (blank = your wallet)">
+            <button type="submit">Release</button>
+          </form>
+        </details>
+
+        <details>
+          <summary><strong>Milestone Escrow</strong> — fund work released per approved milestone</summary>
+          <form action="/api/milestone/fund" method="POST">
+            <label>Payee wallet:</label><input type="text" name="payeeAddress" placeholder="0x..." required><br>
+            <label>Total (mUSDC):</label><input type="number" name="amount" step="0.000001" min="0.000001" required>
+            <label>Milestones (comma-separated, must sum to total):</label><input type="text" name="milestones" placeholder="400,600" required><br>
+            <label>Deadline (days):</label><input type="number" name="days" value="30" min="1" required>
+            <button type="submit">Fund Escrow</button>
+          </form>
+          <p style="font-size:0.85em;color:#666">After funding, approve/claim via API:
+            <code>POST /api/milestone/approveMilestone</code> or
+            <code>POST /api/milestone/claimMilestone</code> with <code>{escrowId, milestoneId}</code>.</p>
+        </details>
+
+        <details>
+          <summary><strong>Recurring Billing</strong> — direct-debit style mandates</summary>
+          <form action="/api/recurring/create" method="POST">
+            <label>Payee wallet:</label><input type="text" name="payeeAddress" placeholder="0x..." required><br>
+            <label>Amount per period (mUSDC):</label><input type="number" name="amount" step="0.000001" min="0.000001" required>
+            <label>Interval (hours):</label><input type="number" name="intervalHours" value="24" min="1" required>
+            <label>Max periods (0=unlimited):</label><input type="number" name="maxPeriods" value="0" min="0">
+            <label>Spend cap total (mUSDC, 0=none):</label><input type="number" name="maxTotal" value="0" min="0" step="0.000001"><br>
+            <button type="submit">Create Mandate</button>
+          </form>
+          <p style="font-size:0.85em;color:#666">Charge/cancel via API:
+            <code>POST /api/recurring/charge</code> or <code>POST /api/recurring/cancel</code> with <code>{mandateId}</code>.</p>
+        </details>
+
+        <details>
+          <summary><strong>Governance Token (GT)</strong> — vote on protocol decisions</summary>
+          <form action="/api/governance/delegate" method="POST">
+            <label>Delegate votes to (blank = self):</label><input type="text" name="delegatee" placeholder="0x...">
+            <button type="submit">Delegate</button>
+          </form>
+          <p style="font-size:0.85em;color:#666">GT address: <code><%= contracts.govToken || "not deployed" %></code></p>
+        </details>
+
+      <% } else { %>
+        <p><em>Extended contracts not deployed yet — run <code>npx hardhat run scripts/deploy.js --network localhost</code>.</em></p>
+      <% } %>
+    </section>
+    <% } %>
+
+    <section>
+      <h3>Your Recent Activity <a href="/protocol" style="font-size:0.8em">(TRUST-INVOICE →)</a></h3>
+      <% if (typeof recentTxs !== "undefined" && recentTxs.length) { %>
+        <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+          <tr><th>Type</th><th>Details</th><th>Reference</th><th>Amount</th><th>Time</th><th>Verify</th></tr>
+          <% recentTxs.forEach(function(t){ %>
+          <tr>
+            <td><strong><%= t.type === "trust-invoice" ? ("TI: " + t.action) : "Transfer" %></strong></td>
+            <td>
+              <% if (t.type === "trust-invoice") { %>
+                <%= t.ref || (t.fp ? t.fp.slice(0,12) + "…" : (t.note || "—")) %>
+              <% } else { %>
+                <%= t.senderCountry %> → <%= t.receiverCountry %> (<%= t.receiver %>)
+              <% } %>
+            </td>
+            <td>
+              <% const r = t.ref || (t.type === "trust-invoice" ? t.fp : null); %>
+              <% if (r) { %>
+                <code title="<%= r %>"><%= String(r).length > 16 ? String(r).slice(0,16) + "…" : r %></code>
+                <button type="button" class="ti-btn small ghost" data-ref="<%= r %>" onclick="copyRef(this)">Copy</button>
+                <a href="/protocol?ref=<%= encodeURIComponent(r) %>" title="Open this invoice in TRUST-INVOICE console">TI →</a>
+              <% } else { %>—<% } %>
+            </td>
+            <td><%= t.amount != null ? t.amount : "—" %></td>
+            <td><%= t.timestamp ? new Date(t.timestamp).toLocaleString() : "—" %></td>
+            <td>
+              <% const h = t.txHash || t.paymentTxHash; %>
+              <% if (h) { %><a href="/verify/<%= h %>">tx ✓</a><% } else { %>—<% } %>
+            </td>
+          </tr>
+          <% }); %>
+        </table>
+      <% } else { %>
+        <p><em>No transactions recorded for your account yet.</em></p>
+      <% } %>
+    </section>
+
+    <% if (user.role === "bank" || user.role === "admin") { %>
+      <p><a href="/admin">View All Transactions (Admin)</a></p>
+    <% } %>
+    <a href="/logout">Logout</a>
+  </main>
+  <script>
+  function copyRef(btn) {
+    navigator.clipboard.writeText(btn.dataset.ref).then(() => {
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+    });
+  }
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/protocol.css">
+  <style>
+    .cw-wrap { max-width: 980px; margin: 0 auto; }
+    .cw-pill {
+      display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: .78rem; font-weight: 700;
+      background: <%= model.withinLimit ? 'rgba(52,211,153,.15)' : 'rgba(251,191,36,.15)' %>;
+      color: <%= model.withinLimit ? 'var(--green)' : 'var(--amber)' %>;
+      border: 1px solid <%= model.withinLimit ? 'rgba(52,211,153,.4)' : 'rgba(251,191,36,.4)' %>;
+    }
+    .cw-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: .88rem; color: var(--text); }
+    .cw-check input { width: auto; }
+    .cw-list { margin: 8px 0 0 18px; color: var(--muted); font-size: .85rem; line-height: 1.6; }
+    .cw-list strong { color: var(--text); }
+    textarea {
+      width: 100%; min-height: 92px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+      font-family: inherit; font-size: .88rem; resize: vertical;
+    }
+  </style>
+</head>
+<body class="ti-body">
+<div class="ti-wrap cw-wrap">
+  <div class="ti-top">
+    <div>
+      <h1>COMP0163 <span>Track 1 Report Generator</span></h1>
+      <div class="sub">Master's-level PDF report covering the full TransactChain &amp; TRUST-INVOICE codebase under all 7 Track 1 subheadings</div>
+    </div>
+    <div style="text-align:right">
+      <span class="cw-pill">Sections 1–5: <%= model.wordCount %> / 2,000 words</span>
+      <div class="sub" style="margin-top:6px"><%= model.fileCount %> project files indexed · <%= model.tests.passing %> passing tests</div>
+    </div>
+  </div>
+
+  <div class="ti-nav">
+    <a href="/">← Front page</a>
+    <a href="/diagrams">Diagram Studio (SVG/PNG)</a>
+    <a href="/protocol">TRUST-INVOICE Console</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/explorer">Block Explorer</a>
+    <a href="/report">Live Chain Report</a>
+  </div>
+
+  <div class="ti-grid">
+    <div class="ti-card">
+      <h2><span class="step">1</span> Configure &amp; Export Track 1 PDF</h2>
+      <p class="hint">Sections 1–5 respect the COMP0163 2,000-word limit. Sections 6 (Code Implementation) and 7 (References) are excluded from the word limit per the brief.</p>
+
+      <form id="cwForm" method="POST" action="/coursework/pdf">
+        <label>Report Title</label>
+        <input name="title" value="TransactChain & TRUST-INVOICE: Dual-Ledger Payment Gateway and Tokenised Invoice Financing Protocol" required>
+
+        <label>Group Members / Authors</label>
+        <input name="groupMembers" value="COMP0163 Group Coursework (2026)" required>
+
+        <label>Detail Mode</label>
+        <select name="mode">
+          <option value="submission" selected>Submission Mode (strictly &le; 2,000 words for Sections 1–5)</option>
+          <option value="extended">Extended Deep-Dive Mode (adds extra technical prose)</option>
+        </select>
+
+        <label>Additional Subtopics / Custom Notes (optional — appended into main text)</label>
+        <textarea name="customSubtopics" placeholder="Paste any extra subtopics, group contributions, or deployment notes to include in the PDF..."></textarea>
+
+        <label class="cw-check">
+          <input type="checkbox" name="includeAppendix" value="true">
+          <span>Include complete verbatim Solidity / DAML / Node.js source appendix in Section 6</span>
+        </label>
+
+        <div class="ti-actions" style="margin-top:18px">
+          <button type="submit" class="ti-btn green" style="margin-top:0">Download Track 1 PDF</button>
+          <button type="submit" formaction="/coursework/preview" formtarget="_blank" class="ti-btn" style="margin-top:0">Preview Full Report (HTML)</button>
+          <a href="/diagrams" class="ti-btn ghost" style="text-decoration:none;display:inline-flex;align-items:center">Open Diagram Studio →</a>
+        </div>
+      </form>
+    </div>
+
+    <div>
+      <div class="ti-card">
+        <h2><span class="step">2</span> COMP0163 Track 1 Coverage Checklist</h2>
+        <p class="hint">Every required heading, marking criterion, figure, table, and reference rule is satisfied:</p>
+        <ul class="cw-list">
+          <li><strong>1. Background &amp; Motivation:</strong> SME liquidity gap, double-financing fraud, Hofmann et al., Chod et al., Pang et al., Centrifuge/Marco Polo comparison.</li>
+          <li><strong>2. Protocol Design:</strong> All 9 roles, 4 core TRUST-INVOICE mechanisms, DAML + EVM dual-ledger saga, extended DeFi suite, revenue model, Table 1 comparison, Figures 1–3 &amp; 5.</li>
+          <li><strong>3. Choice of Blockchain:</strong> Trust-root analysis + hybrid permissionless-compatible EVM (allowlisted ERC-1155) + permissioned DAML/Canton privacy justification.</li>
+          <li><strong>4. Protocol Governance:</strong> <code>GatewayToken</code> (TIG), <code>TrustInvoiceGovernor</code>, <code>TimelockController</code>, <code>GovernanceExecutor</code> chokepoint, <code>SECURITY_COUNCIL_ROLE</code>, <code>VerifierStake</code> slashing (Figure 4).</li>
+          <li><strong>5. Testing:</strong> 63 Hardhat tests (incl. 3 invariants &amp; 7 adversarial property tests), <code>daml test</code>, Slither 0.11.6 triage, Table 2 &amp; Figure 6 real Cancun gas measurements.</li>
+          <li><strong>6. Code Implementation (excluded from limit):</strong> Full file manifest (Table 4), live deployed inventory (Table 3), annotated Solidity/DAML/Node excerpts + optional full source appendix.</li>
+          <li><strong>7. References (excluded from limit):</strong> 11 consistently formatted references, each cited inline [1]–[11] in Sections 1–5.</li>
+        </ul>
+      </div>
+
+      <div class="ti-card">
+        <h2>Embedded Figures (Auto-Generated)</h2>
+        <p class="hint">All 6 figures below are generated dynamically from the codebase and gas report, and embedded as crisp vector graphics in the PDF:</p>
+        <ul class="cw-list">
+          <li><strong>Figure 1:</strong> Dual-Ledger &amp; TRUST-INVOICE System Architecture</li>
+          <li><strong>Figure 2:</strong> InvoiceRegistry Lifecycle State Machine</li>
+          <li><strong>Figure 3:</strong> Dual-Attestation, Atomic Escrow &amp; Pull Settlement Sequence</li>
+          <li><strong>Figure 4:</strong> OpenZeppelin Governance &amp; Verifier Staking Architecture</li>
+          <li><strong>Figure 5:</strong> TransactChain Cross-Border Payment Saga (DAML + EVM)</li>
+          <li><strong>Figure 6:</strong> Measured EVM Gas Consumption Profile (Cancun)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

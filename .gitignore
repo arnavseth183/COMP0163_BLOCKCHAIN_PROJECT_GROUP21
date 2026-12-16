@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+artifacts/
+cache/
+coverage/
+typechain-types/
+.daml/
+dist/
+build/
+*.log
+*.pem
+*.key
+*.p12
+*.keystore

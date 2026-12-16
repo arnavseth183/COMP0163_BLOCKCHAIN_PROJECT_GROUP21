@@ -1,0 +1,83 @@
+
+
+  Extended protocol contracts
+    GatewayToken
+      ✔ mints, delegates, and checkpoints voting power (48ms)
+      ✔ pause blocks transfers but not deploy-time reads
+    PaymentSplitter
+      ✔ splits deposits pro-rata and pays out via pull
+      ✔ rejects shares that do not sum to 100%
+    TimelockVault
+      ✔ locks funds, releases after maturity, penalises early exit
+      ✔ full release after lock with no penalty
+    MilestoneEscrow
+      ✔ funds, approves, claims milestones, expires remainder (47ms)
+    RecurringPayment
+      ✔ charges per period until maxPeriods, subscriber can cancel
+
+  PaymentGatewayService (real EVM ledger)
+    ✔ reports the live settlement ledger in /status (66ms)
+    ✔ creates a real on-chain escrow payment (400ms)
+    ✔ releases funds to the merchant minus fee on confirm (468ms)
+    ✔ raises and resolves a dispute on-chain (677ms)
+    ✔ faucet transfers real tokens (179ms)
+    ✔ rejects non-address merchants (46ms)
+    ✔ fee quotes match on-chain fee engine tiers
+
+  PaymentGateway
+    ✔ creates a payment, snapshots fee, and escrows funds (64ms)
+    ✔ rejects duplicate invoice ids (idempotency)
+    ✔ releases net-of-fee to merchant on confirmDelivery
+    ✔ only the merchant may confirm delivery
+    ✔ buyer can raise a dispute; resolver refunds in full (39ms)
+    ✔ split resolution pays buyer share, merchant remainder minus fee (39ms)
+    ✔ non-resolver cannot resolve disputes
+    ✔ permissionless expiry refunds buyer after deadline
+    ✔ buyer can cancel before deadline
+    ✔ jurisdiction override changes fee rate
+    ✔ fee changes are timelocked
+    ✔ pausing blocks new payments
+    ✔ compliance freeze routes through dispute resolution
+    ✔ rejects self-payment and zero amount
+
+  TRUST-INVOICE adversarial & property tests
+    ✔ P1. randomized contributions: raised ≤ target, finalization exact, refunds 1:1 (153ms)
+    ✔ P2. randomized repayments: Σ claims ≤ repaid, pro-rata within dust (328ms)
+    ✔ P3. boundary probing: contribute target±1 wei-unit, dust, zero
+    ✔ P4. refund-then-recontribute and post-expiry contribution blocked
+    ✔ P5. stake edge cases: exact minimum, unstake to minimum, over-slash capped
+    ✔ P6. role/allowlist bypass attempts all revert
+    ✔ P7. griefing: dust contributions cannot block or distort funding
+
+  TRUST-INVOICE protocol
+    ✔ 1. registers a valid invoice with fingerprint
+    ✔ 2. rejects duplicate invoice fingerprints
+    ✔ 3. rejects invalid registrations
+    ✔ 4. verification requires issuer confirm + debtor ack + verifier role
+    ✔ 5. unauthorised verifier cannot verify
+    ✔ 6. full verification → fundraising → funding opens
+    ✔ 7-8. investors contribute; multiple investors fund one invoice
+    ✔ 9. overfunding is prevented
+    ✔ 9b. non-allowlisted investor cannot contribute
+    ✔ 10. funding expiry refunds investors 1:1
+    ✔ 11. ERC-1155 units minted pro-rata at funding
+    ✔ 12. participation tokens cannot be transferred after funding
+    ✔ 13. proportional repayment: A 40% → 4000, B 60% → 6000 of 10000
+    ✔ 14. double-claim is impossible
+    ✔ 15. partial repayment distributes only recovered funds
+    ✔ 16-17. dispute suspends settlement; no auto-settle while disputed
+    ✔ 16b. dispute by non-stakeholder rejected; arbitrator-only resolution
+    ✔ 17b. pre-funding dispute → RefundInvestors returns contributions
+    ✔ 18. default: investors claim only recovered amount
+    ✔ 19. governance: timelocked fee change is NOT retroactive
+    ✔ 19b. governance cannot be executed without quorum/timelock
+    ✔ 19c. executor rejects direct calls — only timelock may execute actions
+    ✔ 19d. verifier without stake cannot verify; slashing reduces stake
+    ✔ 20. unauthorised administrative actions are rejected
+    ✔ invariant: total investor claims never exceed recovered funds
+    ✔ invariant: contributions can never exceed the funding target
+    ✔ invariant: no settlement before funding + verification
+
+
+  63 passing (10s)
+

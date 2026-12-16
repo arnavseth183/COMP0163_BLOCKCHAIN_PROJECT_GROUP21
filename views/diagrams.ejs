@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/protocol.css">
+  <style>
+    .dg-wrap { max-width: 1120px; margin: 0 auto; }
+    .dg-bar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--panel); margin-bottom: 20px;
+    }
+    .dg-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .dg-controls select, .dg-controls input {
+      padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel2); color: var(--text); font-size: .85rem;
+    }
+    .dg-fig {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; margin-bottom: 22px;
+    }
+    .dg-fig-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .dg-fig-head h2 { margin: 0; font-size: 1.05rem; color: var(--accent2); }
+    .dg-canvas {
+      background: <%= theme === 'dark' ? '#0b0e14' : '#ffffff' %>;
+      border-radius: 10px; padding: 12px; text-align: center; overflow-x: auto;
+    }
+    .dg-cap { margin-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+    .dg-cap input {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel2); color: var(--text); font-size: .84rem;
+    }
+  </style>
+</head>
+<body class="ti-body">
+<div class="ti-wrap dg-wrap">
+  <div class="ti-top">
+    <div>
+      <h1>Diagram <span>Studio</span></h1>
+      <div class="sub">Generate, customise, and export publication-grade SVG &amp; high-DPI PNG figures for your COMP0163 Track 1 report</div>
+    </div>
+    <div style="text-align:right">
+      <a href="/coursework" class="ti-btn green" style="text-decoration:none;margin-top:0;display:inline-block">Go to PDF Report Generator →</a>
+    </div>
+  </div>
+
+  <div class="ti-nav">
+    <a href="/">← Front page</a>
+    <a href="/coursework">Track 1 PDF Report</a>
+    <a href="/protocol">TRUST-INVOICE Console</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/explorer">Block Explorer</a>
+  </div>
+
+  <div class="dg-bar">
+    <div class="dg-controls">
+      <label style="font-size:.82rem;color:var(--muted)">Theme:</label>
+      <a class="ti-btn small <%= theme === 'light' ? '' : 'ghost' %>" href="/diagrams?theme=light" style="text-decoration:none">Light (Academic PDF)</a>
+      <a class="ti-btn small <%= theme === 'dark' ? '' : 'ghost' %>" href="/diagrams?theme=dark" style="text-decoration:none">Dark (Slides / Web)</a>
+    </div>
+    <div class="dg-controls">
+      <label for="pngScale" style="font-size:.82rem;color:var(--muted)">PNG Resolution:</label>
+      <select id="pngScale">
+        <option value="2" selected>2x Retina (1720px)</option>
+        <option value="3">3x Print (2580px)</option>
+        <option value="1">1x Standard (860px)</option>
+      </select>
+      <label for="filterFig" style="font-size:.82rem;color:var(--muted)">Show:</label>
+      <select id="filterFig" onchange="filterFigures()">
+        <option value="all">All 6 Figures</option>
+        <% items.forEach(d => { %>
+          <option value="<%= d.id %>">Figure <%= d.fig %>: <%= d.title %></option>
+        <% }) %>
+      </select>
+    </div>
+  </div>
+
+  <% items.forEach(d => { %>
+  <div class="dg-fig" data-fig-id="<%= d.id %>">
+    <div class="dg-fig-head">
+      <div>
+        <h2>Figure <%= d.fig %>: <%= d.title %></h2>
+        <div class="sub" style="color:var(--muted);font-size:.82rem;margin-top:4px"><%= d.caption %></div>
+      </div>
+      <div class="ti-actions" style="margin-top:0">
+        <a class="ti-btn small" href="/diagrams/<%= d.id %>.svg?theme=<%= theme %>" download="Figure_<%= d.fig %>_<%= d.id %>.svg" style="text-decoration:none">Download SVG</a>
+        <button class="ti-btn small green" onclick="downloadPng('<%= d.id %>', <%= d.fig %>)">Download PNG</button>
+        <button class="ti-btn small ghost" onclick="copySvg('<%= d.id %>', this)">Copy SVG</button>
+      </div>
+    </div>
+
+    <div class="dg-canvas" id="wrap-<%= d.id %>">
+      <%- d.svg %>
+    </div>
+
+    <div class="dg-cap">
+      <input type="text" id="cap-<%= d.id %>" value="Figure <%= d.fig %>: <%= d.title %>. <%= d.caption %>" aria-label="Figure caption">
+      <button class="ti-btn small ghost" onclick="copyCaption('<%= d.id %>', this)">Copy Caption</button>
+    </div>
+  </div>
+  <% }) %>
+</div>
+
+<script>
+function filterFigures() {
+  const val = document.getElementById('filterFig').value;
+  document.querySelectorAll('.dg-fig').forEach(el => {
+    el.style.display = (val === 'all' || el.dataset.figId === val) ? 'block' : 'none';
+  });
+}
+
+function getSvgElement(id) {
+  return document.querySelector('#wrap-' + id + ' svg');
+}
+
+function copySvg(id, btn) {
+  const svg = getSvgElement(id);
+  const xml = new XMLSerializer().serializeToString(svg);
+  navigator.clipboard.writeText(xml).then(() => {
+    const old = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = old; }, 1200);
+  });
+}
+
+function copyCaption(id, btn) {
+  const txt = document.getElementById('cap-' + id).value;
+  navigator.clipboard.writeText(txt).then(() => {
+    const old = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = old; }, 1200);
+  });
+}
+
+function downloadPng(id, figNum) {
+  const svg = getSvgElement(id);
+  const scale = parseInt(document.getElementById('pngScale').value || '2', 10);
+  const vb = (svg.getAttribute('viewBox') || '0 0 860 500').split(/\s+/).map(Number);
+  const w = vb[2] || 860;
+  const h = vb[3] || 500;
+
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('width', w);
+  clone.setAttribute('height', h);
+  const xml = new XMLSerializer().serializeToString(clone);
+  const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.download = `Figure_${figNum}_${id}_${scale}x.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+  img.src = url;
+}
+</script>
+</body>
+</html>

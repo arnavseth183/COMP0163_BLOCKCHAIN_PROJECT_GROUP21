@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>TransactChain &amp; TRUST-INVOICE</h1>
+    <p>Tokenised Invoice Financing and Cross-Border Payments</p>
+  </header>
+  <main>
+    <div class="container">
+      <% if (user) { %>
+        <div class="card" style="text-align:center">
+          <p style="font-size:1.1rem">Welcome, <strong><%= user.name || user.email %></strong> (<%= user.role %>)</p>
+          <nav style="margin-top:0.8rem">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/protocol">TRUST-INVOICE Console</a>
+            <a href="/explorer">Block Explorer</a>
+            <% if (user.role === 'bank' || user.role === 'admin') { %>
+              <a href="/admin">Admin</a>
+              <a href="/status">Ledger Status</a>
+            <% } %>
+            <a href="/logout">Logout</a>
+          </nav>
+        </div>
+      <% } else { %>
+        <div class="card" style="text-align:center">
+          <p><a href="/register" class="btn-primary" style="padding:0.6rem 1.4rem;border-radius:8px;background:linear-gradient(90deg,#4f46e5,#6366f1);color:#fff;text-decoration:none;font-weight:600">Register</a>
+             &nbsp;·&nbsp;
+             <a href="/login" style="padding:0.6rem 1.4rem;border-radius:8px;border:1px solid var(--card-border);color:var(--text);text-decoration:none;font-weight:600">Login</a></p>
+        </div>
+      <% } %>
+
+      <section class="card">
+        <h2>About</h2>
+        <p>Blockchain payment gateway (dual-ledger architecture):</p>
+        <ul style="margin:0.8rem 0 0 1.4rem;line-height:1.9">
+          <li><strong>DAML</strong> business contracts (<code>daml/PaymentGateway/</code>): orchestrate agreements, KYC and disputes</li>
+          <li><strong>Solidity</strong> (<code>contracts/PaymentGateway.sol</code>): escrows ERC-20 funds, computes fees and enforces arbitration on-chain</li>
+          <li><strong>Node.js</strong> gateway (<code>gateway/</code>): coordinates both ledgers</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

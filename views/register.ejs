@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/countries.js"></script>
+</head>
+<body>
+  <h2>Create your account</h2>
+  <% if (typeof error !== "undefined" && error) { %>
+    <p class="error"><%= error %></p>
+  <% } %>
+  <form action="/register" method="POST">
+    <label>Full name</label>
+    <input type="text" name="name" required value="<%= (typeof form !== "undefined" && form.name) || "" %>" placeholder="Jane Doe">
+    <label>Email</label>
+    <input type="email" name="email" required value="<%= (typeof form !== "undefined" && form.email) || "" %>" placeholder="you@example.com">
+    <label>Password <small>(min 8 characters)</small></label>
+    <input type="password" name="password" required minlength="8" placeholder="Choose a strong password">
+    <label>Country</label>
+    <select name="country" id="countrySelect" required>
+      <option value="" disabled <%= (typeof form === "undefined" || !form.country) ? "selected" : "" %>>Select your country</option>
+    </select>
+    <label>Role</label>
+    <select name="role" required>
+      <option value="customer" <%= (typeof form !== "undefined" && form.role === "customer") ? "selected" : "" %>>Customer</option>
+      <option value="bank" <%= (typeof form !== "undefined" && form.role === "bank") ? "selected" : "" %>>Bank</option>
+    </select>
+    <button type="submit">Register</button>
+  </form>
+  <p>Already registered? <a href="/login">Login here</a></p>
+  <script>
+    (function () {
+      const sel = document.getElementById("countrySelect");
+      const prev = "<%= (typeof form !== "undefined" && form.country) || "" %>";
+      for (const c of window.COUNTRIES) {
+        const opt = document.createElement("option");
+        opt.value = c; opt.textContent = c;
+        if (c === prev) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    })();
+  </script>
+</body>
+</html>

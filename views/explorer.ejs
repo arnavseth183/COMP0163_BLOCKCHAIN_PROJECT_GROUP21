@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><h1>Block Explorer <span style="font-size:0.5em">(local EVM · chainId 31337)</span></h1></header>
+  <main>
+    <% if (error) { %><p class="error">Chain unavailable: <%= error %></p><% } %>
+    <p>Latest block: <strong><%= latest %></strong> ·
+       <a href="/dashboard">← Dashboard</a> ·
+       <a href="/protocol">TRUST-INVOICE Console</a> ·
+       <a href="/report">Protocol Report</a></p>
+
+    <table border="1" cellpadding="8" style="border-collapse:collapse;width:100%">
+      <tr>
+        <th>Block</th><th>Time (UTC)</th><th>Txs</th><th>Gas used</th><th>Transactions</th>
+      </tr>
+      <% blocks.forEach(function(b){ %>
+      <tr>
+        <td><strong><%= b.number %></strong></td>
+        <td><%= new Date(b.timestamp*1000).toISOString().replace('T',' ').slice(0,19) %></td>
+        <td><%= b.txCount %></td>
+        <td><%= b.gasUsed %></td>
+        <td>
+          <% b.txs.forEach(function(t){ %>
+            <div><a href="/verify/<%= t.hash %>"><code><%= t.hash.slice(0,18) %>…</code></a>
+            <% if (t.to) { %><span style="color:#666"> → <code><%= t.to.slice(0,10) %>…</code></span><% } %></div>
+          <% }); %>
+          <% if (b.txCount > b.txs.length) { %><em>+<%= b.txCount - b.txs.length %> more</em><% } %>
+        </td>
+      </tr>
+      <% }); %>
+    </table>
+    <p style="color:#666;font-size:0.85em">
+      Every transaction above is a real mined transaction on the local EVM.
+      Click a hash to see its receipt. For a public-network deployment
+      (Sepolia), the same links resolve on sepolia.etherscan.io.
+    </p>
+  </main>
+</body>
+</html>

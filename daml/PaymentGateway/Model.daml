@@ -1,0 +1,448 @@
+module PaymentGateway.Model where
+
+import Daml.Script
+
+-- =====================================================================
+-- TransactChain / PaymentGateway — DAML business contract layer
+--
+-- Design rationale (dual-ledger architecture):
+--   * Solidity PaymentGateway  -> cryptographic settlement layer:
+--       escrowed token custody, fee math, dispute arbitration, liveness.
+--   * DAML models below          -> legal/business workflow layer:
+--       merchant onboarding, KYC obligations, payment agreements,
+--       dispute cases with arbitrator sign-off, regulatory visibility.
+--
+-- The gateway service (Node.js) is the only participant allowed to write
+-- to both ledgers, keeping the DAML workflow and the on-chain settlement
+-- consistent at the application level.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- Enumerations
+-- ---------------------------------------------------------------------
+
+data KycStatus = KycPending | KycApproved | KycRejected deriving (Eq, Show)
+
+data PaymentState =
+    AwaitingFunding
+  | Funded
+  | Delivered
+  | Disputed
+  | Settled
+  | Refunded
+  | Expired
+  deriving (Eq, Show)
+
+data DisputeOutcome =
+    OutcomePending
+  | ReleaseToMerchant
+  | RefundBuyer
+  | SplitOutcome
+  deriving (Eq, Show)
+
+data SettlementKind = SettlementPayout | SettlementRefund | SettlementSplit
+    deriving (Eq, Show)
+
+-- ---------------------------------------------------------------------
+-- A merchant's legal onboarding record.  Signatory: the merchant's
+-- compliance contact.  The regulator observes every onboarding for audit.
+template MerchantOnboarding
+    with
+        merchant : Party
+        regulator : Party
+        merchantId : Text          -- e.g. UUID issued by gateway
+        legalName : Text
+        jurisdiction : Text        -- ISO country code, drives fee tier
+        kycStatus : KycStatus
+        onboardedAt : Time
+    where
+        signatory merchant
+        observer regulator
+
+        -- Compliance officer attests the merchant passed KYC.
+        choice CertifyKyc : ContractId MerchantOnboarding
+            controller merchant
+            do
+                create (MerchantOnboarding {
+                    merchant = merchant,
+                    regulator = regulator,
+                    merchantId = merchantId,
+                    legalName = legalName,
+                    jurisdiction = jurisdiction,
+                    kycStatus = KycApproved,
+                    onboardedAt = onboardedAt
+                })
+
+        -- Compliance rejects; contract is archived and onboarding fails.
+        choice RejectKyc : ()
+            controller merchant
+            do
+                assert (kycStatus == KycPending)
+                pure ()
+
+-- ---------------------------------------------------------------------
+-- Fee schedule published by the gateway operator.  Jurisdiction overrides
+-- mirror the Solidity FeeEngine tiers; the regulator can read but never
+-- write.
+-- ---------------------------------------------------------------------
+
+data JurisdictionFee = JurisdictionFee
+    with
+        countryCode : Text     -- ISO-3166 alpha-2 / numeric string
+        feeBps : Int           -- basis points, capped at 1000 (10%)
+    deriving (Eq, Show)
+
+template FeeSchedule
+    with
+        gatewayOperator : Party
+        feeManager : Party
+        regulator : Party
+        baseFeeBps : Int
+        overrides : [JurisdictionFee]
+        effectiveFrom : Time
+        active : Bool
+    where
+        signatory gatewayOperator, feeManager
+        observer regulator
+
+        choice UpdateSchedule : ContractId FeeSchedule
+            controller feeManager
+            do
+                create (FeeSchedule {
+                    gatewayOperator = gatewayOperator,
+                    feeManager = feeManager,
+                    regulator = regulator,
+                    baseFeeBps = baseFeeBps,
+                    overrides = overrides,
+                    effectiveFrom = effectiveFrom,
+                    active = active
+                })
+
+        choice Deactivate : ()
+            controller feeManager
+            do
+                create (FeeSchedule {
+                    gatewayOperator = gatewayOperator,
+                    feeManager = feeManager,
+                    regulator = regulator,
+                    baseFeeBps = baseFeeBps,
+                    overrides = overrides,
+                    effectiveFrom = effectiveFrom,
+                    active = False
+                })
+                pure ()
+
+-- ---------------------------------------------------------------------
+-- Payment agreement.  Created by the buyer as a *request*; it only becomes
+-- an escrow once the buyer exercises FundAgreement (the DAML analogue of
+-- the Solidity pull-payment escrow).
+-- ---------------------------------------------------------------------
+
+template PaymentRequest
+    with
+        buyer : Party
+        merchant : Party
+        gatewayOperator : Party
+        regulator : Party
+        requestId : Text
+        invoiceRef : Text          -- off-chain invoice / order reference
+        amount : Decimal           -- major units (e.g. 10.50 USD)
+        currency : Text            -- ISO-4217
+        feeBpsSnapshot : Int       -- resolved at request time for UX
+        expiresAt : Time
+        state : PaymentState
+    where
+        signatory buyer, merchant, gatewayOperator
+        observer regulator
+
+        -- Buyer commits funds -> agreement becomes active escrow.
+        choice FundAgreement : ContractId PaymentEscrow
+            controller buyer
+            do
+                now <- getTime
+                assert (state == AwaitingFunding)
+                assert (now < expiresAt)
+                create (PaymentEscrow {
+                    buyer = buyer,
+                    merchant = merchant,
+                    gatewayOperator = gatewayOperator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    invoiceRef = invoiceRef,
+                    amount = amount,
+                    currency = currency,
+                    feeBps = feeBpsSnapshot,
+                    deadline = expiresAt,
+                    escrowRef = "",   -- filled by gateway after on-chain funding
+                    state = Funded
+                })
+
+        -- Buyer abandons an unfunded request.
+        choice CancelRequest : ()
+            controller buyer
+            do
+                assert (state == AwaitingFunding)
+                pure ()
+
+        -- Merchant declines an unfunded request.
+        choice DeclineRequest : ()
+            controller merchant
+            do
+                assert (state == AwaitingFunding)
+                pure ()
+
+-- ---------------------------------------------------------------------
+-- The escrow itself.  Mirrors PaymentGateway.sol state machine:
+--   Funded -> Delivered | Disputed -> Settled/Refunded | Expired
+-- observes every transition (compliance visibility without control).
+-- ---------------------------------------------------------------------
+
+template PaymentEscrow
+    with
+        buyer : Party
+        merchant : Party
+        gatewayOperator : Party
+        regulator : Party
+        requestId : Text
+        invoiceRef : Text
+        amount : Decimal
+        currency : Text
+        feeBps : Int              -- snapshot, immune to later schedule changes
+        deadline : Time
+        escrowRef : Text          -- on-chain invoiceId / tx hash (linkage)
+        state : PaymentState
+    where
+        signatory buyer, merchant, gatewayOperator
+        observer regulator
+
+        -- Happy path: merchant attests delivery, gateway settles.
+        -- Produces a MerchantPayout record contract for audit.
+        choice ConfirmDelivery : ContractId MerchantPayout
+            controller merchant
+            do
+                now <- getTime
+                assert (state == Funded)
+                assert (now < deadline)
+                create (MerchantPayout {
+                    merchant = merchant,
+                    gatewayOperator = gatewayOperator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    invoiceRef = invoiceRef,
+                    grossAmount = amount,
+                    feeBps = feeBps,
+                    currency = currency,
+                    settledAt = now
+                })
+
+        -- Buyer disputes before deadline -> freeze via DisputeCase.
+        choice RaiseDispute : ContractId DisputeCase
+            controller buyer
+            do
+                now <- getTime
+                assert (state == Funded)
+                assert (now < deadline)
+                create (DisputeCase {
+                    buyer = buyer,
+                    merchant = merchant,
+                    arbitrator = gatewayOperator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    invoiceRef = invoiceRef,
+                    amount = amount,
+                    currency = currency,
+                    reason = "",          -- gateway writes reason off-chain
+                    raisedAt = now,
+                    outcome = OutcomePending,
+                    splitBps = 0
+                })
+
+        -- Liveness: after the deadline the gateway operator (acting for
+        -- any party) expires the escrow -> buyer is made whole.
+        choice ExpireEscrow : ()
+            controller gatewayOperator
+            do
+                now <- getTime
+                assert (state == Funded)
+                assert (now > deadline)
+                create (SettlementRecord {
+                    buyer = buyer,
+                    merchant = merchant,
+                    gatewayOperator = gatewayOperator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    amount = amount,
+                    currency = currency,
+                    kind = SettlementRefund,
+                    settledAt = now
+                })
+                pure ()
+
+        -- Buyer-initiated cancel before deadline (abandoned checkout).
+        choice CancelEscrow : ()
+            controller buyer
+            do
+                now <- getTime
+                assert (state == Funded)
+                assert (now < deadline)
+                create (SettlementRecord {
+                    buyer = buyer,
+                    merchant = merchant,
+                    gatewayOperator = gatewayOperator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    amount = amount,
+                    currency = currency,
+                    kind = SettlementRefund,
+                    settledAt = now
+                })
+                pure ()
+
+-- ---------------------------------------------------------------------
+-- Dispute case.  Tri-party agreement (buyer, merchant, arbitrator) with
+-- regulator visibility.  Resolution exercises back into the escrow via
+-- the gateway, which mirrors the outcome on-chain.
+-- ---------------------------------------------------------------------
+
+template DisputeCase
+    with
+        buyer : Party
+        merchant : Party
+        arbitrator : Party
+        regulator : Party
+        requestId : Text
+        invoiceRef : Text
+        amount : Decimal
+        currency : Text
+        reason : Text
+        raisedAt : Time
+        outcome : DisputeOutcome
+        splitBps : Int            -- buyer share in basis points (Split only)
+    where
+        signatory buyer, merchant, arbitrator
+        observer regulator
+
+        -- Arbitrator rules in merchant's favour -> release net of fee.
+        choice ResolveForMerchant : ContractId DisputeResolution
+            controller arbitrator
+            do
+                now <- getTime
+                assert (outcome == OutcomePending)
+                now <- getTime
+                create (DisputeResolution {
+                    arbitrator = arbitrator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    invoiceRef = invoiceRef,
+                    amount = amount,
+                    currency = currency,
+                    outcome = ReleaseToMerchant,
+                    splitBps = 0,
+                    resolvedAt = now
+                })
+
+        -- Arbitrator rules in buyer's favour -> full refund.
+        choice ResolveForBuyer : ContractId DisputeResolution
+            controller arbitrator
+            do
+                now <- getTime
+                assert (outcome == OutcomePending)
+                now <- getTime
+                create (DisputeResolution {
+                    arbitrator = arbitrator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    invoiceRef = invoiceRef,
+                    amount = amount,
+                    currency = currency,
+                    outcome = RefundBuyer,
+                    splitBps = 0,
+                    resolvedAt = now
+                })
+
+        -- Split settlement: buyer receives splitBps of gross; merchant
+        -- receives the remainder minus the escrowed fee snapshot.
+        choice ResolveSplit : ContractId DisputeResolution
+            with splitBpsArg : Int
+            controller arbitrator
+            do
+                now <- getTime
+                assert (outcome == OutcomePending)
+                assert (splitBpsArg >= 0 && splitBpsArg <= 10000)
+                create (DisputeResolution {
+                    arbitrator = arbitrator,
+                    regulator = regulator,
+                    requestId = requestId,
+                    invoiceRef = invoiceRef,
+                    amount = amount,
+                    currency = currency,
+                    outcome = SplitOutcome,
+                    splitBps = splitBpsArg,
+                    resolvedAt = now
+                })
+        -- Either party withdraws the dispute -> back to normal flow.
+        choice WithdrawDispute : ()
+            controller buyer
+            do
+                assert (outcome == OutcomePending)
+                pure ()
+
+-- Immutable record of an arbitrator's ruling (audit trail).
+template DisputeResolution
+    with
+        arbitrator : Party
+        regulator : Party
+        requestId : Text
+        invoiceRef : Text
+        amount : Decimal
+        currency : Text
+        outcome : DisputeOutcome
+        splitBps : Int
+        resolvedAt : Time
+    where
+        signatory arbitrator
+        observer regulator
+
+-- ---------------------------------------------------------------------
+-- Settlement records: immutable audit trail contracts.
+-- ---------------------------------------------------------------------
+
+template MerchantPayout
+    with
+        merchant : Party
+        gatewayOperator : Party
+        regulator : Party
+        requestId : Text
+        invoiceRef : Text
+        grossAmount : Decimal
+        feeBps : Int
+        currency : Text
+        settledAt : Time
+    where
+        signatory merchant, gatewayOperator
+        observer regulator
+
+        choice AcknowledgePayout : ()
+            controller merchant
+            do
+                pure ()
+
+template SettlementRecord
+    with
+        buyer : Party
+        merchant : Party
+        gatewayOperator : Party
+        regulator : Party
+        requestId : Text
+        amount : Decimal
+        currency : Text
+        kind : SettlementKind
+        settledAt : Time
+    where
+        signatory buyer, merchant, gatewayOperator
+        observer regulator
+
+        choice AcknowledgeSettlement : ()
+            controller gatewayOperator
+            do
+                pure ()

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/protocol.css">
+  <style>
+    .rep { max-width: 860px; margin: 0 auto; }
+    .rep h2 { color: var(--accent2); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .rep h3 { color: var(--accent); font-size: .95rem; margin-top: 18px; }
+    .rep li { margin: 4px 0; }
+    .rep code { color: var(--accent2); font-size: .82rem; }
+    .rep table { width: 100%; border-collapse: collapse; font-size: .82rem; margin: 10px 0; }
+    .rep th, .rep td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+    .rep th { background: var(--panel2); }
+    .rep .meta { color: var(--muted); font-size: .8rem; }
+    @media print { body.ti-body { background: #fff; color: #000; } .ti-card, .ti-top { border-color: #ccc; } }
+  </style>
+</head>
+<body class="ti-body">
+<div class="ti-wrap rep">
+  <div class="ti-top">
+    <div>
+      <h1>TRUST-<span>INVOICE</span> — Protocol Report</h1>
+      <div class="sub">Generated <%= data.generatedAt %> · chainId <%= data.chainId %> · block <%= data.block %> · <a href="/protocol">← console</a> · <a href="/dashboard">dashboard</a> · <a href="/coursework">Master's report</a> · <a href="/diagrams">Architecture diagrams</a></div>
+    </div>
+    <button class="ti-btn" onclick="window.print()">Print / PDF</button>
+  </div>
+
+  <% const s = data.sections; %>
+
+  <div class="ti-card"><h2><%= s.background.title %></h2><p><%= s.background.body %></p></div>
+
+  <div class="ti-card">
+    <h2><%= s.design.title %></h2>
+    <h3>Participants</h3><ul><% s.design.participants.forEach(p => { %><li><%= p %></li><% }) %></ul>
+    <h3>Components</h3><ul><% s.design.components.forEach(c => { %><li><code><%= c.split(" — ")[0] %></code> — <%= c.split(" — ")[1] %></li><% }) %></ul>
+    <h3>Original mechanisms</h3><ul><% s.design.mechanisms.forEach(m => { %><li><%= m %></li><% }) %></ul>
+    <h3>Revenue model</h3><p><%= s.design.revenue %></p>
+  </div>
+
+  <div class="ti-card"><h2><%= s.chain.title %></h2><p><%= s.chain.body %></p></div>
+
+  <div class="ti-card"><h2><%= s.governance.title %></h2><p><%= s.governance.body %></p></div>
+
+  <div class="ti-card">
+    <h2><%= s.testing.title %></h2>
+    <p><strong><%= s.testing.passing ?? "?" %> passing</strong>, <strong><%= s.testing.failing ?? "?" %> failing</strong>
+       — full output: <code><%= s.testing.evidenceFile %></code></p>
+    <h3>Coverage</h3><ul><% s.testing.cases.forEach(c => { %><li><%= c %></li><% }) %></ul>
+  </div>
+
+  <div class="ti-card">
+    <h2><%= s.implementation.title %></h2>
+    <table>
+      <tr><th>Contract</th><th>Address</th><th>Deployed code</th><th>Role</th></tr>
+      <% s.implementation.contracts.forEach(c => { %>
+      <tr>
+        <td><code><%= c.name %></code></td>
+        <td><% if (c.address) { %><code><%= c.address %></code><% } else { %>—<% } %></td>
+        <td><%= c.codeSize ? (c.codeSize/2).toLocaleString() + ' B' : '—' %></td>
+        <td><%= c.description %></td>
+      </tr>
+      <% }) %>
+    </table>
+    <h3>Reproduce</h3><pre style="background:var(--panel2);padding:12px;border-radius:8px;font-size:.8rem"><% s.implementation.commands.forEach(c => { %><%= c %>
+<% }) %></pre>
+  </div>
+
+  <div class="ti-card">
+    <h2><%= s.mapping.title %></h2>
+    <table>
+      <tr><th>Report section</th><th>Implementation evidence</th></tr>
+      <% s.mapping.rows.forEach(r => { %><tr><td><%= r[0] %></td><td><%= r[1] %></td></tr><% }) %>
+    </table>
+  </div>
+</div>
+</body>
+</html>

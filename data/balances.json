@@ -1,0 +1,51 @@
+[
+  {
+    "_id": "0xd5fbc601b10fcafeb8d8d9376971b8d9ac572ea9",
+    "musdc": 10000,
+    "tiUsdc": 10000,
+    "updatedAt": "2026-12-16T12:50:09.062Z",
+    "_rev": "1-d3uxtpooceo"
+  },
+  {
+    "_id": "0x81bf9db03b6ef1821b98be568f21422def55592d",
+    "musdc": 10000,
+    "tiUsdc": 10000,
+    "updatedAt": "2026-12-16T12:50:09.157Z",
+    "_rev": "1-m36qnnhj0u"
+  },
+  {
+    "_id": "0xe15dba19ac4de8ee78f81d492c17c0df15795fd9",
+    "musdc": 15100,
+    "tiUsdc": 10000,
+    "updatedAt": "2026-12-16T12:51:50.201Z",
+    "_rev": "1-fjdo4wl08qr"
+  },
+  {
+    "_id": "0x3323bb043454ed30a2087b40f459fd2e1ee05bc2",
+    "musdc": 10000,
+    "tiUsdc": 10000,
+    "updatedAt": "2026-12-16T12:50:09.342Z",
+    "_rev": "1-2cgnt0l3fip"
+  },
+  {
+    "_id": "0x4be7f9c1e7507042817b269bb1df7d87c3dede6e",
+    "musdc": 10000,
+    "tiUsdc": 10000,
+    "updatedAt": "2026-12-16T12:50:09.435Z",
+    "_rev": "1-ijp0vducnks"
+  },
+  {
+    "_id": "0x25c1b39a576f7e9a4b1446a13c36643cce1780a8",
+    "musdc": 9898.2,
+    "tiUsdc": 10000,
+    "updatedAt": "2026-12-16T12:50:09.528Z",
+    "_rev": "1-o55cfxx1iz9"
+  },
+  {
+    "_id": "0x21f4ae071651b727b80447ea14a87f9ea090c512",
+    "musdc": 4910,
+    "tiUsdc": 10000,
+    "updatedAt": "2026-12-16T12:51:50.199Z",
+    "_rev": "1-4qha72f44cx"
+  }
+]

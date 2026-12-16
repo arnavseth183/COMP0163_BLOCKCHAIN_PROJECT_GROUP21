@@ -1,0 +1,114 @@
+module PaymentGateway.PaymentFlow where
+
+import PaymentGateway.Model
+import Daml.Script
+import DA.Time
+
+-- =====================================================================
+-- End-to-end scenario: onboarding -> fee schedule -> payment request ->
+-- funding -> delivery -> settlement.  Run with:
+--   daml test
+-- =====================================================================
+
+scenario = script do
+    -- Parties
+    buyer      <- allocateParty "Buyer"
+    merchant   <- allocateParty "Merchant"
+    operator   <- allocateParty "GatewayOperator"
+    feeMgr     <- allocateParty "FeeManager"
+    regulator  <- allocateParty "Regulator"
+
+    t0 <- getTime
+    let t1 = addRelTime t0 (days 1)
+
+    -- 1. Merchant onboarding (KYC pending)
+    submitMulti [merchant] [merchant] do
+        createCmd (MerchantOnboarding {
+            merchant = merchant,
+            regulator = regulator,
+            merchantId = "M-001",
+            legalName = "Acme Retail Ltd",
+            jurisdiction = "US",
+            kycStatus = KycPending,
+            onboardedAt = t0
+        })
+
+    -- 2. Fee schedule published by the gateway (two signatories)
+    submitMulti [operator, feeMgr] [operator, feeMgr] do
+        createCmd (FeeSchedule {
+            gatewayOperator = operator,
+            feeManager = feeMgr,
+            regulator = regulator,
+            baseFeeBps = 25,
+            overrides = [JurisdictionFee "IN" 100],
+            effectiveFrom = t0,
+            active = True
+        })
+
+    -- 3. Buyer raises a payment request (buyer + merchant + operator sign)
+    reqCid <- submitMulti [buyer, merchant, operator] [buyer, merchant, operator] do
+        createCmd (PaymentRequest {
+            buyer = buyer,
+            merchant = merchant,
+            gatewayOperator = operator,
+            regulator = regulator,
+            requestId = "REQ-1001",
+            invoiceRef = "INV-2026-0042",
+            amount = 250.00,
+            currency = "USD",
+            feeBpsSnapshot = 25,
+            expiresAt = t1,
+            state = AwaitingFunding
+        })
+
+    -- 4. Buyer funds the agreement -> PaymentEscrow signatories must all
+    --    authorize the embedded create (buyer, merchant, operator).
+    escrowCid <- submitMulti [buyer, merchant, operator] [buyer, merchant, operator] do
+        exerciseCmd reqCid FundAgreement
+
+    -- 5. Merchant confirms delivery -> MerchantPayout (merchant + operator)
+    submitMulti [merchant, operator] [merchant, operator] do
+        exerciseCmd escrowCid ConfirmDelivery
+
+    pure ()
+
+-- =====================================================================
+-- Dispute path: request -> fund -> dispute -> arbitrator refunds buyer.
+-- =====================================================================
+
+disputeScenario = script do
+    buyer     <- allocateParty "Buyer"
+    merchant  <- allocateParty "Merchant"
+    operator  <- allocateParty "GatewayOperator"
+    regulator <- allocateParty "Regulator"
+
+    t0 <- getTime
+    let t1 = addRelTime t0 (days 1)
+
+    reqCid <- submitMulti [buyer, merchant, operator] [buyer, merchant, operator] do
+        createCmd (PaymentRequest {
+            buyer = buyer,
+            merchant = merchant,
+            gatewayOperator = operator,
+            regulator = regulator,
+            requestId = "REQ-2002",
+            invoiceRef = "INV-2026-0077",
+            amount = 80.00,
+            currency = "USD",
+            feeBpsSnapshot = 25,
+            expiresAt = t1,
+            state = AwaitingFunding
+        })
+
+    escrowCid <- submitMulti [buyer, merchant, operator] [buyer, merchant, operator] do
+        exerciseCmd reqCid FundAgreement
+
+    -- DisputeCase signatories: buyer, merchant, arbitrator(=operator)
+    disputeCid <- submitMulti [buyer, merchant, operator] [buyer, merchant, operator] do
+        exerciseCmd escrowCid RaiseDispute
+
+    -- DisputeResolution signatory: arbitrator(=operator)
+    submitMulti [operator] [operator] do
+        exerciseCmd disputeCid ResolveForBuyer
+
+    pure ()

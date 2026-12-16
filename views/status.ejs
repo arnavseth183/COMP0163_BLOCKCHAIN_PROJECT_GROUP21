@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><h1>Ledger Status</h1></header>
+  <main>
+    <p>
+      <a href="/admin">← Admin</a> ·
+      <a href="/dashboard">Dashboard</a> ·
+      <a href="/">Home</a>
+    </p>
+
+    <h2>Dual-Ledger Health</h2>
+    <table border="1" cellpadding="10" style="border-collapse:collapse;width:100%;max-width:960px">
+      <tr>
+        <th align="left" style="width:220px">Ledger</th>
+        <th align="left" style="width:120px">Status</th>
+        <th align="left">Details</th>
+      </tr>
+
+      <% const s = status.settlement || {}; %>
+      <tr>
+        <td><strong>Settlement — EVM</strong><br><small>Hardhat / Solidity escrow</small></td>
+        <td><span class="badge <%= s.online ? 'ok' : 'off' %>"><%= s.online ? 'ONLINE' : 'OFFLINE' %></span></td>
+        <td>
+          <% if (s.online) { %>
+            Chain ID <code><%= s.chainId %></code> · Block <code><%= s.block %></code><br>
+            Gateway <code><%= s.gateway %></code><br>
+            Token <code><%= s.token %></code><br>
+            Escrowed <strong><%= s.escrowed %></strong> · Relayer balance <strong><%= s.relayerTokenBalance %></strong><br>
+            Relayer <code><%= s.relayer %></code>
+          <% } else { %>
+            <%= s.reason || 'Not reachable' %>
+          <% } %>
+        </td>
+      </tr>
+
+      <% const w = status.workflow || {}; %>
+      <tr>
+        <td><strong>Workflow — DAML</strong><br><small>Canton sandbox / business contracts</small></td>
+        <td><span class="badge <%= w.online ? 'ok' : 'off' %>"><%= w.online ? 'ONLINE' : 'OFFLINE' %></span></td>
+        <td>
+          <% if (w.online) { %>
+            Parties allocated: <strong><%= w.parties %></strong><br>
+            Ledger URL <code><%= w.url || '(configured)' %></code>
+          <% } else { %>
+            <%= w.reason || 'Not reachable' %>
+          <% } %>
+        </td>
+      </tr>
+    </table>
+
+    <h2>Test Suite</h2>
+    <% if (typeof tests !== 'undefined' && tests && tests.passing !== null) { %>
+      <table border="1" cellpadding="8" style="border-collapse:collapse;width:100%;max-width:960px">
+        <tr><th align="left" style="width:220px">Suite</th><th align="left" style="width:120px">Result</th><th align="left">Details</th></tr>
+        <tr>
+          <td><strong>Hardhat (Solidity)</strong><br><small><code>npx hardhat test</code></small></td>
+          <td><span class="badge ok"><%= tests.passing %> passing · <%= tests.failing %> failing</span></td>
+          <td>Unit, lifecycle, invariant, adversarial &amp; extended-contract tests · evidence: <code>docs/test-results.txt</code></td>
+        </tr>
+        <tr>
+          <td><strong>DAML ledger</strong><br><small><code>daml test</code></small></td>
+          <td><span class="badge ok">Scenario tests</span></td>
+          <td>Merchant onboarding, escrow funding, delivery payout, dispute resolution &amp; regulator observation</td>
+        </tr>
+      </table>
+    <% } else { %>
+      <p><em>Test results not available — run <code>npx hardhat test &gt; docs/test-results.txt</code>.</em></p>
+    <% } %>
+
+    <h2>Gateway Payments</h2>
+    <% if (typeof payments !== 'undefined' && payments.length) { %>
+      <table border="1" cellpadding="8" style="border-collapse:collapse;width:100%;max-width:960px">
+        <tr><th align="left">ID</th><th align="left">Buyer</th><th align="left">Merchant</th><th align="right">Amount</th><th align="left">Status</th><th align="left">Created</th></tr>
+        <% payments.forEach(p => { %>
+          <tr>
+            <td><code><%= String(p.id).slice(0,8) %>…</code></td>
+            <td><%= p.buyer %></td>
+            <td><code><%= String(p.merchant).slice(0,10) %>…</code></td>
+            <td align="right"><%= p.amount %> <%= p.currency %></td>
+            <td><strong><%= p.status %></strong></td>
+            <td><%= p.createdAt ? new Date(p.createdAt).toLocaleString() : '—' %></td>
+          </tr>
+        <% }) %>
+      </table>
+    <% } else { %>
+      <p><em>No gateway payments yet.</em></p>
+    <% } %>
+  </main>
+</body>
+</html>

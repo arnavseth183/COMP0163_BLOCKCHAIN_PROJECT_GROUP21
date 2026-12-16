@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><h1>Admin — Unified Ledger</h1></header>
+  <main>
+    <p>
+      <a href="/dashboard">← Dashboard</a> ·
+      <a href="/protocol">TRUST-INVOICE Console</a> ·
+      <a href="/explorer">Block Explorer</a> ·
+      <a href="/report">Protocol Report</a> ·
+      <a href="/status">Ledger Status</a> ·
+      <a href="/">Home</a>
+    </p>
+
+    <h2>Lookup by Reference</h2>
+    <form method="GET" action="/admin" style="display:flex;gap:8px;max-width:640px">
+      <input type="text" name="q" placeholder="Payment ID · invoice ref · fingerprint · TI ref · TX ref · tx hash" value="<%= (typeof lookup !== 'undefined' && lookup) ? lookup.query : '' %>" style="flex:1">
+      <button type="submit">Search</button>
+    </form>
+    <% if (typeof lookup !== 'undefined' && lookup) { %>
+      <% if (lookup.payment) { %>
+        <% const p = lookup.payment; %>
+        <div class="msg" style="margin-top:12px">
+          <strong>Gateway Payment found</strong><br>
+          ID <code><%= p.id %></code> · Status <strong><%= p.status %></strong><br>
+          Buyer <%= p.buyer %> → Merchant <code><%= p.merchant %></code><br>
+          Amount <%= p.amount %> <%= p.currency %><%= p.invoiceRef ? ' · Ref ' + p.invoiceRef : '' %><br>
+          Created <%= p.createdAt ? new Date(p.createdAt).toLocaleString() : '—' %><br>
+          DAML leg: <%= p.legs?.workflow?.ok ? '✓ ' + (p.legs.workflow.ref || '') : '✗ ' + (p.legs?.workflow?.error || 'off') %><br>
+          EVM leg: <%= p.legs?.settlement?.ok ? '<a href="/verify/' + p.legs.settlement.ref + '">tx ✓</a>' : '✗ ' + (p.legs?.settlement?.error || 'off') %>
+          <% if (p.blockNumber != null) { %>· Block #<%= p.blockNumber %><% } %>
+        </div>
+      <% } %>
+      <% if (lookup.invoice) { %>
+        <% const i = lookup.invoice; %>
+        <div class="msg" style="margin-top:12px">
+          <strong>TRUST-INVOICE found</strong><br>
+          Ref <strong><%= i.ref || '—' %></strong> · Status <strong><%= i.status %></strong><br>
+          Fingerprint <code><%= i.fp %></code><br>
+          Issuer <code><%= i.issuer %></code> → Debtor <code><%= i.debtor %></code><br>
+          Target / Raised / Repaid: <%= i.financingTarget %> / <%= i.raised %> / <%= i.repaid %><br>
+          <% if (i.txHash) { %><a href="/verify/<%= i.txHash %>">Registration tx ✓</a><% } %>
+        </div>
+      <% } %>
+      <% if (lookup.tx) { %>
+        <% const t = lookup.tx; %>
+        <div class="msg" style="margin-top:12px">
+          <strong>Transaction found</strong><br>
+          Ref <code><%= t.ref || '—' %></code> · Type <strong><%= t.type === 'trust-invoice' ? ('TRUST-INVOICE ' + (t.action || '')) : 'Transfer' %></strong><br>
+          From <%= t.sender || '—' %><% if (t.receiver) { %> → <%= t.receiver %><% } %><br>
+          Amount <%= t.amount != null ? t.amount : '—' %> · Fee <%= typeof t.fee === 'number' ? t.fee.toFixed(2) : '—' %><br>
+          <% if (t.txHash || t.paymentTxHash) { %><a href="/verify/<%= t.txHash || t.paymentTxHash %>">tx ✓</a><% } %>
+          <% if (t.fp) { %> · Fingerprint <code><%= t.fp.slice(0,14) %>…</code><% } %>
+        </div>
+      <% } %>
+      <% if (!lookup.payment && !lookup.invoice && !lookup.tx) { %>
+        <p class="error" style="margin-top:12px">No payment, invoice, or transaction matches "<%= lookup.query %>".</p>
+      <% } %>
+    <% } %>
+
+    <h2>Registered Accounts</h2>
+    <% if (typeof accounts !== 'undefined' && accounts.length) { %>
+      <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Country</th><th>Wallet</th><th>Balance</th></tr>
+        <% accounts.forEach(u => { %>
+          <tr>
+            <td><%= u.name || '—' %></td>
+            <td><%= u.email %></td>
+            <td><strong><%= u.role %></strong></td>
+            <td><%= u.country || '—' %></td>
+            <td><code><%= u.walletAddress ? u.walletAddress.slice(0,10) + '…' : '—' %></code></td>
+            <td><%= u.onchainBalance != null ? u.onchainBalance + ' mUSDC' : '—' %></td>
+          </tr>
+        <% }) %>
+      </table>
+      <p><small>Passwords and wallet keys are never displayed.</small></p>
+    <% } else { %>
+      <p><em>No accounts registered yet.</em></p>
+    <% } %>
+
+    <h2>All Saved Transactions (Transfers &amp; TRUST-INVOICE)</h2>
+    <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+      <tr>
+        <th>Type</th><th>Actor</th><th>Details / Receiver</th><th>Reference</th><th>Amount</th><th>Fee</th><th>Mode</th><th>Block</th><th>Time</th><th>Verify</th>
+      </tr>
+      <% txs.forEach(tx => { %>
+        <tr>
+          <td><strong><%= tx.type === 'trust-invoice' ? ('TI: ' + tx.action) : 'Transfer' %></strong></td>
+          <td><%= tx.sender || '—' %></td>
+          <td>
+            <% if (tx.type === 'trust-invoice') { %>
+              <%= tx.ref ? tx.ref + ' · ' : '' %><%= tx.fp ? tx.fp.slice(0,14) + '…' : (tx.note || '—') %>
+            <% } else { %>
+              <%= tx.receiver || '—' %> (<%= tx.senderCountry || '?' %> → <%= tx.receiverCountry || '?' %>)
+            <% } %>
+          </td>
+          <td>
+            <% const r = tx.ref || (tx.type === 'trust-invoice' ? tx.fp : null); %>
+            <% if (r) { %>
+              <code title="<%= r %>"><%= String(r).length > 16 ? String(r).slice(0,16) + "…" : r %></code>
+              <button type="button" class="ti-btn small ghost" data-ref="<%= r %>" onclick="copyRef(this)">Copy</button>
+              <a href="/protocol?ref=<%= encodeURIComponent(r) %>" title="Open in TRUST-INVOICE console">TI →</a>
+            <% } else { %>—<% } %>
+          </td>
+          <td><%= tx.amount != null ? tx.amount : '—' %></td>
+          <td><%= typeof tx.fee === 'number' ? tx.fee.toFixed(2) : '—' %></td>
+          <td><%= tx.mode || tx.ledger || 'evm' %></td>
+          <td><%= tx.blockNumber != null ? '#' + tx.blockNumber : '—' %></td>
+          <td><%= tx.timestamp ? new Date(tx.timestamp).toLocaleString() : '—' %></td>
+          <td>
+            <% const h = tx.txHash || tx.paymentTxHash; %>
+            <% if (h) { %><a href="/verify/<%= h %>">tx ✓</a><% } else { %>—<% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </table>
+
+    <h2>TRUST-INVOICE On-Chain Invoices</h2>
+    <% if (typeof invoices !== 'undefined' && invoices.length) { %>
+      <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+        <tr><th>Ref</th><th>Fingerprint</th><th>Status</th><th>Issuer</th><th>Debtor</th><th>Target / Raised / Repaid</th><th>Tx</th></tr>
+        <% invoices.forEach(inv => { %>
+          <tr>
+            <td><strong><%= inv.ref || '—' %></strong></td>
+            <td><code><%= inv.fp.slice(0,14) %>…</code></td>
+            <td><%= inv.status %></td>
+            <td><code><%= inv.issuer.slice(0,10) %>…</code></td>
+            <td><code><%= inv.debtor.slice(0,10) %>…</code></td>
+            <td><%= inv.financingTarget %> / <%= inv.raised %> / <%= inv.repaid %></td>
+            <td><a href="/verify/<%= inv.txHash %>">tx ✓</a></td>
+          </tr>
+        <% }) %>
+      </table>
+    <% } else { %>
+      <p><em>No invoices registered on-chain yet.</em></p>
+    <% } %>
+
+    <h2>Dual-Ledger Gateway Payments (DAML + EVM)</h2>
+    <% if (typeof payments !== 'undefined' && payments.length) { %>
+      <table border="1" cellpadding="6" style="border-collapse:collapse;width:100%">
+        <tr><th>ID</th><th>Invoice Ref</th><th>Buyer</th><th>Merchant</th><th>Amount</th><th>Status</th><th>Block</th><th>DAML</th><th>EVM Tx</th></tr>
+        <% payments.forEach(p => { %>
+          <tr>
+            <td><code><%= p.id.slice(0,8) %>…</code></td>
+            <td><code><%= p.invoiceRef || '—' %></code></td>
+            <td><%= p.buyer %></td>
+            <td><code><%= String(p.merchant).slice(0,10) %>…</code></td>
+            <td><%= p.amount %> <%= p.currency %></td>
+            <td><strong><%= p.status %></strong></td>
+            <td><%= p.blockNumber != null ? '#' + p.blockNumber : '—' %></td>
+            <td><%= p.legs?.workflow?.ok ? '✓ ok' : ('✗ ' + (p.legs?.workflow?.error || 'off')) %></td>
+            <td>
+              <% if (p.legs?.settlement?.ok && p.legs?.settlement?.ref) { %>
+                <a href="/verify/<%= p.legs.settlement.ref %>">tx ✓</a>
+              <% } else { %>
+                <%= p.legs?.settlement?.error || '—' %>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </table>
+    <% } else { %>
+      <p><em>No dual-ledger gateway payments yet.</em></p>
+    <% } %>
+  </main>
+  <script>
+  function copyRef(btn) {
+    navigator.clipboard.writeText(btn.dataset.ref).then(() => {
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+    });
+  }
+  </script>
+</body>
+</html>

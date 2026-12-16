@@ -1,0 +1,616 @@
+'npx hardhat clean' running (wd: D:\BLOCKCHAIN_PROJECT)
+'npx hardhat clean --global' running (wd: D:\BLOCKCHAIN_PROJECT)
+'npx hardhat compile --force' running (wd: D:\BLOCKCHAIN_PROJECT)
+INFO:Detectors:
+Detector: arbitrary-send-erc20
+RecurringPayment.charge(bytes32) (contracts/RecurringPayment.sol#110-137) uses arbitrary from in transferFrom: m.token.safeTransferFrom(m.subscriber,m.payee,m.amountPerPeriod) (contracts/RecurringPayment.sol#129)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#arbitrary-from-in-transferfrom
+INFO:Detectors:
+Detector: incorrect-exp
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) has bitwise-xor operator ^ instead of the exponentiation operator **: 
+	 - inverse = (3 * denominator) ^ 2 (node_modules/@openzeppelin/contracts/utils/math/Math.sol#259)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-exponentiation
+INFO:Detectors:
+Detector: uninitialized-state
+MilestoneEscrow._milestones (contracts/MilestoneEscrow.sol#57) is never initialized. It is used in:
+	- MilestoneEscrow.fund(bytes32,address,IERC20,uint256,uint64,bytes32[],uint256[]) (contracts/MilestoneEscrow.sol#91-134)
+	- MilestoneEscrow.getMilestones(bytes32) (contracts/MilestoneEscrow.sol#224-241)
+	- MilestoneEscrow._findMilestone(bytes32,bytes32) (contracts/MilestoneEscrow.sol#260-270)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#uninitialized-state-variables
+INFO:Detectors:
+Detector: divide-before-multiply
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- denominator = denominator / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#244)
+	- inverse = (3 * denominator) ^ 2 (node_modules/@openzeppelin/contracts/utils/math/Math.sol#259)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- denominator = denominator / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#244)
+	- inverse *= 2 - denominator * inverse (node_modules/@openzeppelin/contracts/utils/math/Math.sol#263)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- denominator = denominator / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#244)
+	- inverse *= 2 - denominator * inverse (node_modules/@openzeppelin/contracts/utils/math/Math.sol#264)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- denominator = denominator / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#244)
+	- inverse *= 2 - denominator * inverse (node_modules/@openzeppelin/contracts/utils/math/Math.sol#265)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- denominator = denominator / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#244)
+	- inverse *= 2 - denominator * inverse (node_modules/@openzeppelin/contracts/utils/math/Math.sol#266)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- denominator = denominator / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#244)
+	- inverse *= 2 - denominator * inverse (node_modules/@openzeppelin/contracts/utils/math/Math.sol#267)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- denominator = denominator / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#244)
+	- inverse *= 2 - denominator * inverse (node_modules/@openzeppelin/contracts/utils/math/Math.sol#268)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) performs a multiplication on the result of a division:
+	- low = low / twos (node_modules/@openzeppelin/contracts/utils/math/Math.sol#247)
+	- result = low * inverse (node_modules/@openzeppelin/contracts/utils/math/Math.sol#274)
+Math.invMod(uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#317-363) performs a multiplication on the result of a division:
+	- quotient = gcd / remainder (node_modules/@openzeppelin/contracts/utils/math/Math.sol#339)
+	- (gcd,remainder) = (remainder,gcd - remainder * quotient) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#341-348)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#divide-before-multiply
+INFO:Detectors:
+Detector: incorrect-equality
+GovernanceController.propose(uint8,bytes) (contracts/trustinvoice/GovernanceController.sol#101-122) uses a dangerous strict equality:
+	- govToken.getPastVotes(msg.sender,block.number - 1) == 0 && _currentVotes(msg.sender) == 0 (contracts/trustinvoice/GovernanceController.sol#103-104)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+INFO:Detectors:
+Detector: reentrancy-no-eth
+Reentrancy in GovernanceController.execute(uint256) (contracts/trustinvoice/GovernanceController.sol#152-173):
+	External calls:
+	- registry.applyGovernance(p.action,p.params) (contracts/trustinvoice/GovernanceController.sol#170)
+	State variables written after the call(s):
+	- p.status = ProposalStatus.Executed (contracts/trustinvoice/GovernanceController.sol#171)
+	GovernanceController.proposals (contracts/trustinvoice/GovernanceController.sol#58) can be used in cross function reentrancies:
+	- GovernanceController.cancel(uint256) (contracts/trustinvoice/GovernanceController.sol#176-186)
+	- GovernanceController.getProposal(uint256) (contracts/trustinvoice/GovernanceController.sol#213-233)
+	- GovernanceController.proposals (contracts/trustinvoice/GovernanceController.sol#58)
+	- GovernanceController.propose(uint8,bytes) (contracts/trustinvoice/GovernanceController.sol#101-122)
+	- GovernanceController.vote(uint256,bool) (contracts/trustinvoice/GovernanceController.sol#128-141)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-2
+INFO:Detectors:
+Detector: uninitialized-local
+PaymentSplitter._setPayees(address[],uint16[]).sum (contracts/PaymentSplitter.sol#130) is a local variable never initialized
+MilestoneEscrow.fund(bytes32,address,IERC20,uint256,uint64,bytes32[],uint256[]).sum (contracts/MilestoneEscrow.sol#107) is a local variable never initialized
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#uninitialized-local-variables
+INFO:Detectors:
+Detector: unused-return
+Time.get(Time.Delay) (node_modules/@openzeppelin/contracts/utils/types/Time.sol#93-96) ignores return value by (delay,None,None) = self.getFull() (node_modules/@openzeppelin/contracts/utils/types/Time.sol#94)
+DisputeManager.raiseDispute(bytes32,bytes32) (contracts/trustinvoice/DisputeManager.sol#90-125) ignores return value by (issuer,debtor,None,None,None,None,None,status,None) = registry.invoiceTerms(fingerprint) (contracts/trustinvoice/DisputeManager.sol#94-95)
+FundingEscrow.openFunding(bytes32) (contracts/trustinvoice/FundingEscrow.sol#83-96) ignores return value by (None,None,None,target,None,None,fundingDeadline,status,None) = registry.invoiceTerms(fingerprint) (contracts/trustinvoice/FundingEscrow.sol#84-85)
+FundingEscrow.openFunding(bytes32) (contracts/trustinvoice/FundingEscrow.sol#83-96) ignores return value by participationToken.registerInvoice(fingerprint) (contracts/trustinvoice/FundingEscrow.sol#94)
+FundingEscrow._finalize(bytes32,FundingEscrow.Funding) (contracts/trustinvoice/FundingEscrow.sol#177-209) ignores return value by (issuer,None,None,target,fee,None,None,None,None) = registry.invoiceTerms(fingerprint) (contracts/trustinvoice/FundingEscrow.sol#180-181)
+RepaymentManager.repay(bytes32,uint256) (contracts/trustinvoice/RepaymentManager.sol#79-108) ignores return value by (None,debtor,faceValue,None,None,maturity,None,status,recoveryCap) = registry.invoiceTerms(fingerprint) (contracts/trustinvoice/RepaymentManager.sol#86-88)
+RepaymentManager.claim(bytes32) (contracts/trustinvoice/RepaymentManager.sol#117-151) ignores return value by (None,None,None,None,None,None,None,status,None) = registry.invoiceTerms(fingerprint) (contracts/trustinvoice/RepaymentManager.sol#120-121)
+RepaymentManager.declareDefault(bytes32) (contracts/trustinvoice/RepaymentManager.sol#160-172) ignores return value by (None,None,faceValue,None,None,maturity,None,status,None) = registry.invoiceTerms(fingerprint) (contracts/trustinvoice/RepaymentManager.sol#161-163)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#unused-return
+INFO:Detectors:
+Detector: shadowing-local
+ERC20Permit.constructor(string).name (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol#39) shadows:
+	- ERC20.name() (node_modules/@openzeppelin/contracts/token/ERC20/ERC20.sol#52-54) (function)
+	- IERC20Metadata.name() (node_modules/@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol#15) (function)
+TimelockVault.getEntry(uint256).owner (contracts/TimelockVault.sol#159) shadows:
+	- Ownable.owner() (node_modules/@openzeppelin/contracts/access/Ownable.sol#56-58) (function)
+InvoiceParticipationToken.constructor(address,string).uri (contracts/trustinvoice/InvoiceParticipationToken.sol#44) shadows:
+	- ERC1155.uri(uint256) (node_modules/@openzeppelin/contracts/token/ERC1155/ERC1155.sol#55-57) (function)
+	- IERC1155MetadataURI.uri(uint256) (node_modules/@openzeppelin/contracts/token/ERC1155/extensions/IERC1155MetadataURI.sol#19) (function)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#local-variable-shadowing
+INFO:Detectors:
+Detector: calls-loop
+FundingEscrow._finalize(bytes32,FundingEscrow.Funding) (contracts/trustinvoice/FundingEscrow.sol#177-209) has external calls inside a loop: participationToken.mint(fingerprint,investors[i],amount) (contracts/trustinvoice/FundingEscrow.sol#200)
+	Calls stack containing the loop:
+		FundingEscrow.contribute(bytes32,uint256)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation/#calls-inside-a-loop
+INFO:Detectors:
+Detector: reentrancy-benign
+Reentrancy in FundingEscrow.claimExpiryRefund(bytes32) (contracts/trustinvoice/FundingEscrow.sol#134-145):
+	External calls:
+	- registry.markExpired(fingerprint) (contracts/trustinvoice/FundingEscrow.sol#142)
+	State variables written after the call(s):
+	- _refundAll(fingerprint,f) (contracts/trustinvoice/FundingEscrow.sol#143)
+		- contributions[fingerprint][investor] = 0 (contracts/trustinvoice/FundingEscrow.sol#217)
+	- _refundAll(fingerprint,f) (contracts/trustinvoice/FundingEscrow.sol#143)
+		- totalRaised -= amount (contracts/trustinvoice/FundingEscrow.sol#218)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-3
+INFO:Detectors:
+Detector: reentrancy-events
+Reentrancy in RepaymentManager.declareDefault(bytes32) (contracts/trustinvoice/RepaymentManager.sol#160-172):
+	External calls:
+	- registry.markDefaulted(fingerprint) (contracts/trustinvoice/RepaymentManager.sol#170)
+	Event emitted after the call(s):
+	- DefaultDeclared(fingerprint,repaid[fingerprint],faceValue) (contracts/trustinvoice/RepaymentManager.sol#171)
+Reentrancy in GovernanceController.emergencyPause(uint8) (contracts/trustinvoice/GovernanceController.sol#193-196):
+	External calls:
+	- registry.emergencyPauseModule(moduleId) (contracts/trustinvoice/GovernanceController.sol#194)
+	Event emitted after the call(s):
+	- EmergencyPause(moduleId,true,msg.sender) (contracts/trustinvoice/GovernanceController.sol#195)
+Reentrancy in GovernanceController.emergencyUnpause(uint8) (contracts/trustinvoice/GovernanceController.sol#198-201):
+	External calls:
+	- registry.emergencyUnpauseModule(moduleId) (contracts/trustinvoice/GovernanceController.sol#199)
+	Event emitted after the call(s):
+	- EmergencyPause(moduleId,false,msg.sender) (contracts/trustinvoice/GovernanceController.sol#200)
+Reentrancy in FundingEscrow.openFunding(bytes32) (contracts/trustinvoice/FundingEscrow.sol#83-96):
+	External calls:
+	- participationToken.registerInvoice(fingerprint) (contracts/trustinvoice/FundingEscrow.sol#94)
+	Event emitted after the call(s):
+	- FundingOpened(fingerprint,target,fundingDeadline) (contracts/trustinvoice/FundingEscrow.sol#95)
+Reentrancy in DisputeManager.raiseDispute(bytes32,bytes32) (contracts/trustinvoice/DisputeManager.sol#90-125):
+	External calls:
+	- registry.setDisputed(fingerprint,evidenceHash) (contracts/trustinvoice/DisputeManager.sol#123)
+	Event emitted after the call(s):
+	- DisputeRaised(fingerprint,msg.sender,evidenceHash) (contracts/trustinvoice/DisputeManager.sol#124)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-4
+INFO:Detectors:
+Detector: timestamp
+Votes.delegateBySig(address,uint256,uint256,uint8,bytes32,bytes32) (node_modules/@openzeppelin/contracts/governance/utils/Votes.sol#144-163) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp > expiry (node_modules/@openzeppelin/contracts/governance/utils/Votes.sol#152)
+ERC20Permit.permit(address,address,uint256,uint256,uint8,bytes32,bytes32) (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol#42-65) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp > deadline (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol#51)
+Time._getFullAt(Time.Delay,uint48) (node_modules/@openzeppelin/contracts/utils/types/Time.sol#74-80) uses timestamp for comparisons
+	Dangerous comparisons:
+	- effect <= timepoint (node_modules/@openzeppelin/contracts/utils/types/Time.sol#79)
+MilestoneEscrow.fund(bytes32,address,IERC20,uint256,uint64,bytes32[],uint256[]) (contracts/MilestoneEscrow.sol#91-134) uses timestamp for comparisons
+	Dangerous comparisons:
+	- deadline <= block.timestamp (contracts/MilestoneEscrow.sol#104)
+MilestoneEscrow.claimMilestone(bytes32,bytes32) (contracts/MilestoneEscrow.sol#150-165) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp > e.deadline (contracts/MilestoneEscrow.sol#155)
+MilestoneEscrow.raiseDispute(bytes32) (contracts/MilestoneEscrow.sol#168-177) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp > e.deadline (contracts/MilestoneEscrow.sol#173)
+MilestoneEscrow.expire(bytes32) (contracts/MilestoneEscrow.sol#202-214) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp <= e.deadline (contracts/MilestoneEscrow.sol#207)
+PaymentGateway.applyFeeChange(bytes32) (contracts/PaymentGateway.sol#191-202) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp < c.effectiveAt (contracts/PaymentGateway.sol#194)
+PaymentGateway.createPayment(bytes32,address,IERC20,uint256,uint64,uint16) (contracts/PaymentGateway.sol#244-287) uses timestamp for comparisons
+	Dangerous comparisons:
+	- deadline <= block.timestamp (contracts/PaymentGateway.sol#260)
+PaymentGateway.raiseDispute(bytes32,bytes32) (contracts/PaymentGateway.sol#310-328) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp > p.deadline (contracts/PaymentGateway.sol#317)
+PaymentGateway.expirePayment(bytes32) (contracts/PaymentGateway.sol#383-395) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp <= p.deadline (contracts/PaymentGateway.sol#389)
+PaymentGateway.cancelPayment(bytes32) (contracts/PaymentGateway.sol#399-412) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp > p.deadline (contracts/PaymentGateway.sol#406)
+RecurringPayment.createMandate(bytes32,address,IERC20,uint256,uint32,uint32,uint64,uint256) (contracts/RecurringPayment.sol#73-105) uses timestamp for comparisons
+	Dangerous comparisons:
+	- mandates[mandateId].payee != address(0) (contracts/RecurringPayment.sol#83)
+	- startAt <= block.timestamp (contracts/RecurringPayment.sol#88)
+RecurringPayment.charge(bytes32) (contracts/RecurringPayment.sol#110-137) uses timestamp for comparisons
+	Dangerous comparisons:
+	- now_ < nextAt (contracts/RecurringPayment.sol#120)
+TimelockVault.withdraw(uint256) (contracts/TimelockVault.sol#113-132) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp < e.unlockAt (contracts/TimelockVault.sol#120)
+DisputeManager.raiseDispute(bytes32,bytes32) (contracts/trustinvoice/DisputeManager.sol#90-125) uses timestamp for comparisons
+	Dangerous comparisons:
+	- disputes[fingerprint].raisedBy != address(0) (contracts/trustinvoice/DisputeManager.sol#92)
+FundingEscrow.openFunding(bytes32) (contracts/trustinvoice/FundingEscrow.sol#83-96) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp >= fundingDeadline (contracts/trustinvoice/FundingEscrow.sol#90)
+FundingEscrow.claimExpiryRefund(bytes32) (contracts/trustinvoice/FundingEscrow.sol#134-145) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp <= f.deadline (contracts/trustinvoice/FundingEscrow.sol#139)
+FundingEscrow._requireOpen(FundingEscrow.Funding,bytes32) (contracts/trustinvoice/FundingEscrow.sol#169-174) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp >= f.deadline (contracts/trustinvoice/FundingEscrow.sol#173)
+GovernanceController.vote(uint256,bool) (contracts/trustinvoice/GovernanceController.sol#128-141) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp >= p.voteDeadline (contracts/trustinvoice/GovernanceController.sol#132)
+GovernanceController.execute(uint256) (contracts/trustinvoice/GovernanceController.sol#152-173) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp < p.voteDeadline (contracts/trustinvoice/GovernanceController.sol#156)
+	- block.timestamp < executableAt (contracts/trustinvoice/GovernanceController.sol#168)
+InvoiceRegistry.register(string,address,uint256,uint256,uint64,bytes32) (contracts/trustinvoice/InvoiceRegistry.sol#193-235) uses timestamp for comparisons
+	Dangerous comparisons:
+	- maturity <= block.timestamp (contracts/trustinvoice/InvoiceRegistry.sol#205)
+InvoiceRegistry.markExpired(bytes32) (contracts/trustinvoice/InvoiceRegistry.sol#314-322) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp <= inv.fundingDeadline (contracts/trustinvoice/InvoiceRegistry.sol#319)
+RepaymentManager.declareDefault(bytes32) (contracts/trustinvoice/RepaymentManager.sol#160-172) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp <= uint256(maturity) + DEFAULT_GRACE (contracts/trustinvoice/RepaymentManager.sol#165)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: assembly
+ERC1155._asSingletonArrays(uint256,uint256) (node_modules/@openzeppelin/contracts/token/ERC1155/ERC1155.sol#396-416) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC1155/ERC1155.sol#400-415)
+ERC1155Utils.checkOnERC1155Received(address,address,address,uint256,uint256,bytes) (node_modules/@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol#25-50) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol#44-46)
+ERC1155Utils.checkOnERC1155BatchReceived(address,address,address,uint256[],uint256[],bytes) (node_modules/@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol#60-87) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol#81-83)
+SafeERC20._safeTransfer(IERC20,address,uint256,bool) (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#176-200) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#179-199)
+SafeERC20._safeTransferFrom(IERC20,address,address,uint256,bool) (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#212-244) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#221-243)
+SafeERC20._safeApprove(IERC20,address,uint256,bool) (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#255-279) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#258-278)
+Arrays._begin(uint256[]) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#142-146) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#143-145)
+Arrays._mload(uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#161-165) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#162-164)
+Arrays._swap(uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#170-177) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#171-176)
+Arrays._castToUint256Array(address[]) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#180-184) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#181-183)
+Arrays._castToUint256Array(bytes32[]) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#187-191) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#188-190)
+Arrays._castToUint256Comp(function(address,address) returns(bool)) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#194-200) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#197-199)
+Arrays._castToUint256Comp(function(bytes32,bytes32) returns(bool)) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#203-209) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#206-208)
+Arrays.slice(address[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#394-406) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#401-403)
+Arrays.slice(bytes32[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#424-436) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#431-433)
+Arrays.slice(uint256[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#454-466) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#461-463)
+Arrays.splice(address[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#485-497) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#491-494)
+Arrays.replace(address[],uint256,address[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#526-548) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#539-545)
+Arrays.splice(bytes32[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#567-579) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#573-576)
+Arrays.replace(bytes32[],uint256,bytes32[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#608-630) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#621-627)
+Arrays.splice(uint256[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#649-661) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#655-658)
+Arrays.replace(uint256[],uint256,uint256[],uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#690-712) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#703-709)
+Arrays.unsafeAccess(address[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#719-725) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#721-723)
+Arrays.unsafeAccess(bytes32[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#732-738) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#734-736)
+Arrays.unsafeAccess(uint256[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#745-751) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#747-749)
+Arrays.unsafeAccess(bytes[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#758-764) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#760-762)
+Arrays.unsafeAccess(string[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#771-777) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#773-775)
+Arrays.unsafeMemoryAccess(address[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#784-788) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#785-787)
+Arrays.unsafeMemoryAccess(bytes32[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#795-799) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#796-798)
+Arrays.unsafeMemoryAccess(uint256[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#806-810) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#807-809)
+Arrays.unsafeMemoryAccess(bytes[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#817-821) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#818-820)
+Arrays.unsafeMemoryAccess(string[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#828-832) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#829-831)
+Arrays.unsafeSetLength(address[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#839-843) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#840-842)
+Arrays.unsafeSetLength(bytes32[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#850-854) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#851-853)
+Arrays.unsafeSetLength(uint256[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#861-865) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#862-864)
+Arrays.unsafeSetLength(bytes[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#872-876) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#873-875)
+Arrays.unsafeSetLength(string[],uint256) (node_modules/@openzeppelin/contracts/utils/Arrays.sol#883-887) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Arrays.sol#884-886)
+Bytes.slice(bytes,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#86-98) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Bytes.sol#93-95)
+Bytes.splice(bytes,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#117-129) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Bytes.sol#123-126)
+Bytes.replace(bytes,uint256,bytes,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#154-172) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Bytes.sol#167-169)
+Bytes.concat(bytes[]) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#183-203) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Bytes.sol#194-196)
+Bytes.toNibbles(bytes) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#210-245) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Bytes.sol#211-244)
+Bytes._unsafeReadBytesOffset(bytes,uint256) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#326-331) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Bytes.sol#328-330)
+Panic.panic(uint256) (node_modules/@openzeppelin/contracts/utils/Panic.sol#50-56) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Panic.sol#51-55)
+ShortStrings.toString(ShortString) (node_modules/@openzeppelin/contracts/utils/ShortStrings.sol#63-72) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/ShortStrings.sol#67-70)
+SlotDerivation.erc7201Slot(string) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#45-50) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#46-49)
+SlotDerivation.deriveArray(bytes32) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#64-69) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#65-68)
+SlotDerivation.deriveMapping(bytes32,address) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#74-80) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#75-79)
+SlotDerivation.deriveMapping(bytes32,bool) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#85-91) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#86-90)
+SlotDerivation.deriveMapping(bytes32,bytes32) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#96-102) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#97-101)
+SlotDerivation.deriveMapping(bytes32,uint256) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#107-113) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#108-112)
+SlotDerivation.deriveMapping(bytes32,int256) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#118-124) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#119-123)
+SlotDerivation.deriveMapping(bytes32,string) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#129-139) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#130-138)
+SlotDerivation.deriveMapping(bytes32,bytes) (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#144-154) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#145-153)
+StorageSlot.getAddressSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#66-70) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#67-69)
+StorageSlot.getBooleanSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#75-79) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#76-78)
+StorageSlot.getBytes32Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#84-88) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#85-87)
+StorageSlot.getUint256Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#93-97) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#94-96)
+StorageSlot.getInt256Slot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#102-106) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#103-105)
+StorageSlot.getStringSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#111-115) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#112-114)
+StorageSlot.getStringSlot(string) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#120-124) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#121-123)
+StorageSlot.getBytesSlot(bytes32) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#129-133) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#130-132)
+StorageSlot.getBytesSlot(bytes) (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#138-142) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#139-141)
+Strings.toString(uint256) (node_modules/@openzeppelin/contracts/utils/Strings.sol#42-60) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Strings.sol#47-49)
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Strings.sol#52-54)
+Strings.toChecksumHexString(address) (node_modules/@openzeppelin/contracts/utils/Strings.sol#108-126) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Strings.sol#113-115)
+Strings.escapeJSON(string) (node_modules/@openzeppelin/contracts/utils/Strings.sol#461-505) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Strings.sol#468-470)
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Strings.sol#499-502)
+Strings._unsafeReadBytesOffset(bytes,uint256) (node_modules/@openzeppelin/contracts/utils/Strings.sol#513-518) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Strings.sol#515-517)
+Strings._unsafeWriteBytesOffset(bytes,uint256,bytes1) (node_modules/@openzeppelin/contracts/utils/Strings.sol#526-531) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/Strings.sol#528-530)
+ECDSA.tryRecover(bytes32,bytes) (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#61-80) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#71-75)
+ECDSA.tryRecoverCalldata(bytes32,bytes) (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#85-104) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#95-99)
+ECDSA.parse(bytes) (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#217-240) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#218-239)
+ECDSA.parseCalldata(bytes) (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#245-268) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#246-267)
+MessageHashUtils.toEthSignedMessageHash(bytes32) (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#32-38) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#33-37)
+MessageHashUtils.toDataWithIntendedValidatorHash(address,bytes32) (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#71-81) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#75-80)
+MessageHashUtils.toTypedDataHash(bytes32,bytes32) (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#92-100) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#93-99)
+MessageHashUtils.toDomainSeparator(bytes1,bytes32,bytes32,uint256,address,bytes32) (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#137-179) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#147-178)
+MessageHashUtils.toDomainTypeHash(bytes1) (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#182-227) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#185-226)
+Math.add512(uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#25-30) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#26-29)
+Math.mul512(uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#37-46) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#41-45)
+Math.tryMul(uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#73-84) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#76-80)
+Math.tryDiv(uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#89-97) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#92-95)
+Math.tryMod(uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#102-110) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#105-108)
+Math.mulDiv(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#206-277) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#229-236)
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#242-251)
+Math.tryModExp(uint256,uint256,uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#411-435) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#413-434)
+Math.tryModExp(bytes,bytes,bytes) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#451-473) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#463-472)
+Math._zeroBytes(bytes) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#478-490) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#482-484)
+Math.log2(uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#619-658) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/Math.sol#655-657)
+SafeCast.toUint(bool) (node_modules/@openzeppelin/contracts/utils/math/SafeCast.sol#1157-1161) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/math/SafeCast.sol#1158-1160)
+Checkpoints._unsafeAccess(Checkpoints.Checkpoint256[],uint256) (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#215-223) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#219-222)
+Checkpoints._unsafeAccess(Checkpoints.Checkpoint224[],uint256) (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#418-426) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#422-425)
+Checkpoints._unsafeAccess(Checkpoints.Checkpoint208[],uint256) (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#621-629) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#625-628)
+Checkpoints._unsafeAccess(Checkpoints.Checkpoint160[],uint256) (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#824-832) uses assembly
+	- INLINE ASM (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#828-831)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#assembly-usage
+INFO:Detectors:
+Detector: pragma
+5 different versions of Solidity are used:
+	- Version constraint ^0.8.20 is used by:
+		-^0.8.20 (node_modules/@openzeppelin/contracts/access/AccessControl.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/access/Ownable.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/ERC20.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/Comparators.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/Context.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/Nonces.sol#3)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/Panic.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/Pausable.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/ReentrancyGuard.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/ShortStrings.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#5)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#5)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/introspection/ERC165.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/math/Math.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/math/SafeCast.sol#5)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/math/SignedMath.sol#4)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#5)
+		-^0.8.20 (node_modules/@openzeppelin/contracts/utils/types/Time.sol#4)
+	- Version constraint >=0.8.4 is used by:
+		->=0.8.4 (node_modules/@openzeppelin/contracts/access/IAccessControl.sol#4)
+		->=0.8.4 (node_modules/@openzeppelin/contracts/governance/utils/IVotes.sol#4)
+		->=0.8.4 (node_modules/@openzeppelin/contracts/interfaces/IERC5805.sol#4)
+		->=0.8.4 (node_modules/@openzeppelin/contracts/interfaces/draft-IERC6093.sol#4)
+	- Version constraint ^0.8.24 is used by:
+		-^0.8.24 (node_modules/@openzeppelin/contracts/governance/utils/Votes.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/token/ERC1155/ERC1155.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/token/ERC1155/extensions/ERC1155Supply.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Votes.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/utils/Arrays.sol#5)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/utils/Bytes.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/utils/Strings.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/utils/cryptography/EIP712.sol#4)
+		-^0.8.24 (node_modules/@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol#4)
+		-^0.8.24 (contracts/FeeEngine.sol#2)
+		-^0.8.24 (contracts/GatewayToken.sol#2)
+		-^0.8.24 (contracts/MilestoneEscrow.sol#2)
+		-^0.8.24 (contracts/PaymentGateway.sol#2)
+		-^0.8.24 (contracts/PaymentSplitter.sol#2)
+		-^0.8.24 (contracts/RecurringPayment.sol#2)
+		-^0.8.24 (contracts/TimelockVault.sol#2)
+		-^0.8.24 (contracts/mocks/MockUSDC.sol#2)
+		-^0.8.24 (contracts/trustinvoice/DisputeManager.sol#2)
+		-^0.8.24 (contracts/trustinvoice/FundingEscrow.sol#2)
+		-^0.8.24 (contracts/trustinvoice/GovernanceController.sol#2)
+		-^0.8.24 (contracts/trustinvoice/InvoiceParticipationToken.sol#2)
+		-^0.8.24 (contracts/trustinvoice/InvoiceRegistry.sol#2)
+		-^0.8.24 (contracts/trustinvoice/RepaymentManager.sol#2)
+	- Version constraint >=0.6.2 is used by:
+		->=0.6.2 (node_modules/@openzeppelin/contracts/interfaces/IERC1363.sol#4)
+		->=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC1155/IERC1155.sol#4)
+		->=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC1155/IERC1155Receiver.sol#4)
+		->=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC1155/extensions/IERC1155MetadataURI.sol#4)
+		->=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol#4)
+	- Version constraint >=0.4.16 is used by:
+		->=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC165.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC20.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC5267.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC6372.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/IERC20Permit.sol#4)
+		->=0.4.16 (node_modules/@openzeppelin/contracts/utils/introspection/IERC165.sol#4)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#different-pragma-directives-are-used
+INFO:Detectors:
+Detector: cyclomatic-complexity
+InvoiceRegistry.applyGovernance(uint8,bytes) (contracts/trustinvoice/InvoiceRegistry.sol#399-440) has a high cyclomatic complexity (13).
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#cyclomatic-complexity
+INFO:Detectors:
+Detector: solc-version
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/access/AccessControl.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/access/Ownable.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC1155/utils/ERC1155Utils.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/ERC20.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/Comparators.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/Context.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/Nonces.sol#3)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/Panic.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/Pausable.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/ReentrancyGuard.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/ShortStrings.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/SlotDerivation.sol#5)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/StorageSlot.sol#5)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/cryptography/ECDSA.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/introspection/ERC165.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/math/Math.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/math/SafeCast.sol#5)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/math/SignedMath.sol#4)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/structs/Checkpoints.sol#5)
+	- ^0.8.20 (node_modules/@openzeppelin/contracts/utils/types/Time.sol#4)
+Version constraint >=0.8.4 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess
+	- AbiReencodingHeadOverflowWithStaticArrayCleanup
+	- DirtyBytesArrayToStorage
+	- DataLocationChangeInInternalOverride
+	- NestedCalldataArrayAbiReencodingSizeValidation
+	- SignedImmutables.
+It is used by:
+	- >=0.8.4 (node_modules/@openzeppelin/contracts/access/IAccessControl.sol#4)
+	- >=0.8.4 (node_modules/@openzeppelin/contracts/governance/utils/IVotes.sol#4)
+	- >=0.8.4 (node_modules/@openzeppelin/contracts/interfaces/IERC5805.sol#4)
+	- >=0.8.4 (node_modules/@openzeppelin/contracts/interfaces/draft-IERC6093.sol#4)
+Version constraint >=0.6.2 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- MissingSideEffectsOnSelectorAccess
+	- AbiReencodingHeadOverflowWithStaticArrayCleanup
+	- DirtyBytesArrayToStorage
+	- NestedCalldataArrayAbiReencodingSizeValidation
+	- ABIDecodeTwoDimensionalArrayMemory
+	- KeccakCaching
+	- EmptyByteArrayCopy
+	- DynamicArrayCleanup
+	- MissingEscapingInFormatting
+	- ArraySliceDynamicallyEncodedBaseType
+	- ImplicitConstructorCallvalueCheck
+	- TupleAssignmentMultiStackSlotComponents
+	- MemoryArrayCreationOverflow.
+It is used by:
+	- >=0.6.2 (node_modules/@openzeppelin/contracts/interfaces/IERC1363.sol#4)
+	- >=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC1155/IERC1155.sol#4)
+	- >=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC1155/IERC1155Receiver.sol#4)
+	- >=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC1155/extensions/IERC1155MetadataURI.sol#4)
+	- >=0.6.2 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol#4)
+Version constraint >=0.4.16 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- DirtyBytesArrayToStorage
+	- ABIDecodeTwoDimensionalArrayMemory
+	- KeccakCaching
+	- EmptyByteArrayCopy
+	- DynamicArrayCleanup
+	- ImplicitConstructorCallvalueCheck
+	- TupleAssignmentMultiStackSlotComponents
+	- MemoryArrayCreationOverflow
+	- privateCanBeOverridden
+	- SignedArrayStorageCopy
+	- ABIEncoderV2StorageArrayWithMultiSlotElement
+	- DynamicConstructorArgumentsClippedABIV2
+	- UninitializedFunctionPointerInConstructor_0.4.x
+	- IncorrectEventSignatureInLibraries_0.4.x
+	- ExpExponentCleanup
+	- NestedArrayFunctionCallDecoder
+	- ZeroFunctionSelector.
+It is used by:
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC165.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC20.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC5267.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/interfaces/IERC6372.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/token/ERC20/extensions/IERC20Permit.sol#4)
+	- >=0.4.16 (node_modules/@openzeppelin/contracts/utils/introspection/IERC165.sol#4)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+INFO:Detectors:
+Detector: low-level-calls
+Low level call in GovernanceController._currentVotes(address) (contracts/trustinvoice/GovernanceController.sol#204-211):
+	- (ok,data) = address(govToken).staticcall(abi.encodeWithSignature(getVotes(address),account)) (contracts/trustinvoice/GovernanceController.sol#206-208)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+INFO:Detectors:
+Detector: naming-convention
+Function Votes.CLOCK_MODE() (node_modules/@openzeppelin/contracts/governance/utils/Votes.sol#67-73) is not in mixedCase
+Function IERC6372.CLOCK_MODE() (node_modules/@openzeppelin/contracts/interfaces/IERC6372.sol#16) is not in mixedCase
+Function ERC20Permit.DOMAIN_SEPARATOR() (node_modules/@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol#74-76) is not in mixedCase
+Function IERC20Permit.DOMAIN_SEPARATOR() (node_modules/@openzeppelin/contracts/token/ERC20/extensions/IERC20Permit.sol#89) is not in mixedCase
+Function EIP712._EIP712Name() (node_modules/@openzeppelin/contracts/utils/cryptography/EIP712.sol#146-148) is not in mixedCase
+Function EIP712._EIP712Version() (node_modules/@openzeppelin/contracts/utils/cryptography/EIP712.sol#157-159) is not in mixedCase
+Variable GatewayToken.MAX_SUPPLY (contracts/GatewayToken.sol#36) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+INFO:Detectors:
+Detector: too-many-digits
+Bytes.toNibbles(bytes) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#210-245) uses literals with too many digits:
+	- chunk_toNibbles_asm_0 = 0x0000000000000000ffffffffffffffff0000000000000000ffffffffffffffff & chunk_toNibbles_asm_0 << 64 | chunk_toNibbles_asm_0 (node_modules/@openzeppelin/contracts/utils/Bytes.sol#222-225)
+Bytes.toNibbles(bytes) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#210-245) uses literals with too many digits:
+	- chunk_toNibbles_asm_0 = 0x00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff & chunk_toNibbles_asm_0 << 32 | chunk_toNibbles_asm_0 (node_modules/@openzeppelin/contracts/utils/Bytes.sol#226-229)
+Bytes.reverseBytes32(bytes32) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#258-272) uses literals with too many digits:
+	- value = ((value >> 32) & 0x00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF) | ((value & 0x00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF00000000FFFFFFFF) << 32) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#265-267)
+Bytes.reverseBytes32(bytes32) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#258-272) uses literals with too many digits:
+	- value = ((value >> 64) & 0x0000000000000000FFFFFFFFFFFFFFFF0000000000000000FFFFFFFFFFFFFFFF) | ((value & 0x0000000000000000FFFFFFFFFFFFFFFF0000000000000000FFFFFFFFFFFFFFFF) << 64) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#268-270)
+Bytes.reverseBytes16(bytes16) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#275-286) uses literals with too many digits:
+	- value = ((value & 0xFFFFFFFF00000000FFFFFFFF00000000) >> 32) | ((value & 0x00000000FFFFFFFF00000000FFFFFFFF) << 32) (node_modules/@openzeppelin/contracts/utils/Bytes.sol#282-284)
+ShortStrings.slitherConstructorConstantVariables() (node_modules/@openzeppelin/contracts/utils/ShortStrings.sol#40-122) uses literals with too many digits:
+	- FALLBACK_SENTINEL = 0x00000000000000000000000000000000000000000000000000000000000000FF (node_modules/@openzeppelin/contracts/utils/ShortStrings.sol#42)
+Math.log2(uint256) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#619-658) uses literals with too many digits:
+	- r = r | byte(uint256,uint256)(x >> r,0x0000010102020202030303030303030300000000000000000000000000000000) (node_modules/@openzeppelin/contracts/utils/math/Math.sol#656)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#too-many-digits
+INFO:Detectors:
+Detector: unindexed-event-address
+Event Pausable.Paused(address) (node_modules/@openzeppelin/contracts/utils/Pausable.sol#23) has address parameters but no indexed parameters
+Event Pausable.Unpaused(address) (node_modules/@openzeppelin/contracts/utils/Pausable.sol#28) has address parameters but no indexed parameters
+Event PaymentGateway.FeeScheduleUpdated(uint16,address) (contracts/PaymentGateway.sol#137) has address parameters but no indexed parameters
+Event TimelockVault.PenaltyConfigUpdated(uint16,uint64,address) (contracts/TimelockVault.sol#64) has address parameters but no indexed parameters
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#unindexed-event-address-parameters
+INFO:Detectors:
+Detector: cache-array-length
+Loop condition i < _payees.length (contracts/PaymentSplitter.sol#75) should use cached array length instead of referencing `length` member of the storage array.
+ Loop condition i < _payees.length (contracts/PaymentSplitter.sol#160) should use cached array length instead of referencing `length` member of the storage array.
+ Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#cache-array-length
+INFO:Slither:. analyzed (63 contracts with 102 detectors), 177 result(s) found

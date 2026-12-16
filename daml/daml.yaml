@@ -1,0 +1,10 @@
+# DAML project descriptor for the PaymentGateway business layer.
+# Requires the DAML SDK (https://docs.digitalasset.com/daml/community/).
+sdk-version: 2.10.6
+name: paymentgateway
+version: 0.1.0
+build-options: []
+dependencies:
+- daml-prim
+- daml-script
+source: PaymentGateway

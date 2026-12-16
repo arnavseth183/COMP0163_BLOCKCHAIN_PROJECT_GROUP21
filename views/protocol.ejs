@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/protocol.css">
+</head>
+<body class="ti-body">
+<div class="ti-wrap">
+
+  <div class="ti-top">
+    <div>
+      <h1>TRUST-<span>INVOICE</span></h1>
+      <div class="sub">Tokenised invoice financing · dual-attestation · ERC-1155 participation · dispute-aware settlement</div>
+    </div>
+    <div style="text-align:right">
+      <span class="ti-badge <%= tiOn ? 'on' : '' %>"><%= tiOn ? '● contracts live' : '○ not deployed' %></span>
+      <div class="sub" style="margin-top:6px">TI-USDC balance: <strong><%= tiBal ? tiBal.formatted : '—' %></strong></div>
+      <button class="ti-btn small ghost" id="mmBtn" onclick="toggleMM()" style="margin-top:8px">Connect wallet (MetaMask)</button>
+      <div class="sub" id="mmStatus"></div>
+    </div>
+  </div>
+
+  <div class="ti-nav">
+    <a href="/dashboard">← App dashboard</a>
+    <a href="/explorer">Block explorer</a>
+    <a href="/report">Protocol report</a>
+    <% if (user.role === 'bank' || user.role === 'admin') { %><a href="/admin">Admin ledger</a><% } %>
+    <a href="/logout">Logout</a>
+  </div>
+
+  <% if (!tiOn) { %>
+    <div class="ti-card"><p>Contracts not deployed. Run <code>npx hardhat run scripts/deploy-trustinvoice.js --network localhost</code>.</p></div>
+  <% } else { %>
+
+  <div class="ti-grid">
+    <!-- ============ LEFT: lifecycle ============ -->
+    <div>
+
+      <div class="ti-card">
+        <h2><span class="step">1</span> Register Receivable</h2>
+        <p class="hint">You are the <strong>issuer</strong>. The fingerprint binds your wallet + debtor + reference — duplicates are rejected on-chain.</p>
+        <form id="fRegister">
+          <label>Invoice reference (canonical)</label>
+          <input name="ref" placeholder="INV-2026-001" required>
+          <label>Debtor wallet address</label>
+          <input name="debtor" placeholder="0x..." required>
+          <label>Face value (TI-USDC)</label>
+          <input name="faceValue" type="number" step="0.000001" min="1" value="10000" required>
+          <label>Financing target (must be &lt; face)</label>
+          <input name="financingTarget" type="number" step="0.000001" min="1" value="9500" required>
+          <label>Maturity (days from now)</label>
+          <input name="maturityDays" type="number" min="1" value="60" required>
+          <button class="ti-btn" type="submit">Register on-chain</button>
+        </form>
+        <div class="ti-out" id="outRegister"></div>
+      </div>
+
+      <div class="ti-card">
+        <h2><span class="step">2</span> Attest &amp; Verify</h2>
+        <p class="hint">Three signatures required: issuer confirm → debtor acknowledge → authorised verifier approval.</p>
+        <label>Invoice fingerprint</label>
+        <input id="fpInput" placeholder="0x...">
+        <div class="ti-actions">
+          <button class="ti-btn small" onclick="act('confirm')">Issuer confirm</button>
+          <button class="ti-btn small ghost" onclick="act('ack')">Debtor acknowledge</button>
+          <button class="ti-btn small green" onclick="act('verify')">Verifier approve</button>
+          <button class="ti-btn small" onclick="act('start')">Start fundraising</button>
+          <button class="ti-btn small" onclick="act('open')">Open escrow</button>
+          <button class="ti-btn small red" onclick="act('cancel')">Cancel</button>
+        </div>
+        <div class="ti-out" id="outAction"></div>
+      </div>
+
+      <div class="ti-card">
+        <h2><span class="step">3</span> Fund the Invoice</h2>
+        <p class="hint">Allowlisted investors contribute TI-USDC. Reaching the target atomically releases funds to you (net of origination fee) and mints locked ERC-1155 units.</p>
+        <div class="ti-actions">
+          <input id="contribAmt" type="number" step="0.000001" min="0.000001" placeholder="amount" style="width:140px">
+          <button class="ti-btn small green" onclick="act('contribute')">Contribute</button>
+          <button class="ti-btn small ghost" onclick="act('expire')">Expire &amp; refund</button>
+        </div>
+        <div class="ti-out" id="outFund"></div>
+      </div>
+
+      <div class="ti-card">
+        <h2><span class="step">4</span> Repay, Claim &amp; Dispute</h2>
+        <p class="hint">Debtor repays face value; investors pull pro-rata shares. Disputes freeze only this invoice.</p>
+        <div class="ti-actions">
+          <input id="repayAmt" type="number" step="0.000001" min="0.000001" placeholder="repay amount" style="width:140px">
+          <button class="ti-btn small" onclick="act('repay')">Repay (debtor)</button>
+          <button class="ti-btn small green" onclick="act('claim')">Claim share</button>
+          <button class="ti-btn small red" onclick="act('default')">Declare default</button>
+        </div>
+        <div class="ti-actions">
+          <input id="evidence" placeholder="evidence doc hash / ref" style="flex:1">
+          <button class="ti-btn small red" onclick="act('dispute')">Raise dispute</button>
+        </div>
+        <div class="ti-actions">
+          <select id="resolution" style="width:auto">
+            <option value="0">Resume settlement</option>
+            <option value="1">Refund investors (pre-funding)</option>
+            <option value="2">Partial recovery</option>
+          </select>
+          <input id="recoveryAmt" type="number" step="0.000001" min="0" placeholder="recovery amt" style="width:140px">
+          <button class="ti-btn small" onclick="act('resolve')">Arbitrator resolve</button>
+        </div>
+        <div class="ti-out" id="outSettle"></div>
+      </div>
+    </div>
+
+    <!-- ============ RIGHT: state + governance ============ -->
+    <div>
+
+      <div class="ti-card">
+        <h2>Invoice State</h2>
+        <p class="hint">Enter a fingerprint to inspect live on-chain state.</p>
+        <div class="ti-actions">
+          <button class="ti-btn small" onclick="loadState()">Load state</button>
+          <button class="ti-btn small ghost" onclick="fundMe()">Get TI-USDC (faucet)</button>
+        </div>
+        <div id="stateView"><p class="hint">No invoice loaded.</p></div>
+      </div>
+
+      <div class="ti-card">
+        <h2>Governance</h2>
+        <p class="hint">OpenZeppelin Governor: TIG-weighted vote → timelock → GovernanceExecutor. Cannot alter funded invoice terms.</p>
+        <label>Action</label>
+        <select id="govAction">
+          <option value="SetEligibleInvestor">Allow / disallow investor</option>
+          <option value="SetOriginationFeeBps">Set origination fee (bps)</option>
+          <option value="AddVerifier">Add verifier</option>
+          <option value="RemoveVerifier">Remove verifier</option>
+          <option value="SetMaxInvoiceValue">Set max invoice value</option>
+          <option value="SetFundingWindow">Set funding window (secs)</option>
+          <option value="PauseModule">Pause module (1=funding,2=repay,3=dispute)</option>
+          <option value="UnpauseModule">Unpause module</option>
+        </select>
+        <label>Parameters (ABI-encoded hex, e.g. address+bool)</label>
+        <input id="govParams" placeholder="0x…">
+        <div class="ti-actions">
+          <button class="ti-btn small" onclick="govPropose()">Propose</button>
+        </div>
+        <label style="margin-top:14px">Proposal ID — vote / queue / execute</label>
+        <div class="ti-actions">
+          <input id="propId" type="text" placeholder="proposalId (uint256)" style="flex:1">
+          <button class="ti-btn small green" onclick="govVote(true)">Vote yes</button>
+          <button class="ti-btn small red" onclick="govVote(false)">Vote no</button>
+          <button class="ti-btn small" onclick="govQueue()">Queue</button>
+          <button class="ti-btn small" onclick="govExecute()">Execute</button>
+          <button class="ti-btn small ghost" onclick="govState()">State</button>
+        </div>
+        <div class="ti-out" id="outGov"></div>
+        <label style="margin-top:14px">Voting power &amp; verifier stake</label>
+        <div class="ti-actions">
+          <button class="ti-btn small" onclick="fundGt()">Get 1000 TIG + delegate</button>
+          <input id="stakeAmt" type="number" step="0.000001" min="0" placeholder="stake amt" style="width:120px">
+          <button class="ti-btn small" onclick="stakeV()">Stake TI-USDC</button>
+          <button class="ti-btn small ghost" onclick="unstakeV()">Unstake</button>
+        </div>
+      </div>
+
+      <div class="ti-card">
+        <h2>Contract Addresses</h2>
+        <div class="kv">
+          <b>Registry</b><span><code><%= contracts.registry %></code></span>
+          <b>Participation (1155)</b><span><code><%= contracts.participation %></code></span>
+          <b>FundingEscrow</b><span><code><%= contracts.escrow %></code></span>
+          <b>RepaymentManager</b><span><code><%= contracts.repayment %></code></span>
+          <b>DisputeManager</b><span><code><%= contracts.disputes %></code></span>
+          <b>Executor (gov target)</b><span><code><%= contracts.governance %></code></span>
+          <b>Governor (OZ)</b><span><code><%= contracts.governor %></code></span>
+          <b>Timelock</b><span><code><%= contracts.timelock %></code></span>
+          <b>VerifierStake</b><span><code><%= contracts.vstake %></code></span>
+          <b>Gov token (GT)</b><span><code><%= contracts.govToken %></code></span>
+          <b>Stablecoin</b><span><code><%= contracts.usdc %></code></span>
+        </div>
+        <p class="ti-note">Your wallet: <code><%= wallet %></code> · Arbitrator (dispute resolver): separate role, not admin.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FULL-WIDTH: On-Chain Invoices + Saved History ============ -->
+  <div class="ti-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2>Registered Invoices (Live On-Chain)</h2>
+        <p class="hint" style="margin:0">Every invoice emitted by <code>InvoiceRegistry</code> on the EVM ledger. Click <b>Load</b> to inspect or act on it above.</p>
+      </div>
+      <button class="ti-btn small ghost" onclick="loadInvoices()">Refresh</button>
+    </div>
+    <div class="ti-table-wrap" id="invoiceList"><p class="hint">Loading on-chain invoices…</p></div>
+  </div>
+
+  <div class="ti-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2>Recent Protocol Transactions (Saved)</h2>
+        <p class="hint" style="margin:0">Persisted TRUST-INVOICE transactions (custodial &amp; MetaMask) linked to <code>/admin</code> and <code>/verify</code>.</p>
+      </div>
+      <button class="ti-btn small ghost" onclick="loadInvoices()">Refresh</button>
+    </div>
+    <div class="ti-table-wrap" id="txHistory"><p class="hint">Loading saved transactions…</p></div>
+  </div>
+  <% } %>
+</div>
+
+<script src="/ti-mm.js"></script>
+<script>
+window.__tiContracts = <%- JSON.stringify({ escrow: contracts.escrow, repayment: contracts.repayment, registry: contracts.registry, disputes: contracts.disputes, governor: contracts.governor, usdc: contracts.usdc, vstake: contracts.vstake, govToken: contracts.govToken }) %>;
+const fp = () => document.getElementById('fpInput').value.trim();
+const out = (id, ok, html) => {
+  const el = document.getElementById(id);
+  el.className = 'ti-out show ' + (ok ? 'ok' : 'err');
+  el.innerHTML = html;
+};
+const txLink = h => h ? ` · <a href="/verify/${h}">tx ✓</a>` : '';
+
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+// Register
+document.getElementById('fRegister').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const d = await post('/api/ti/register', {
+    ref: f.get('ref'), debtor: f.get('debtor'),
+    faceValue: f.get('faceValue'), financingTarget: f.get('financingTarget'),
+    maturityDays: f.get('maturityDays'),
+  });
+  if (d.ok) {
+    document.getElementById('fpInput').value = d.fingerprint;
+    out('outRegister', true, `Registered. Fingerprint: <code>${d.fingerprint}</code>${txLink(d.txHash)}`);
+    loadState();
+    loadInvoices();
+  } else out('outRegister', false, d.error);
+});
+
+// ---- MetaMask (non-custodial) mode ----
+async function toggleMM() {
+  if (window.TI_MM.active) {
+    await TI_MM.disconnect();
+    document.getElementById('mmStatus').textContent = '';
+    document.getElementById('mmBtn').textContent = 'Connect wallet (MetaMask)';
+    return;
+  }
+  try {
+    const addr = await TI_MM.connect();
+    document.getElementById('mmStatus').textContent = 'non-custodial: ' + addr.slice(0, 8) + '…';
+    document.getElementById('mmBtn').textContent = 'Disconnect wallet';
+  } catch (e) {
+    document.getElementById('mmStatus').textContent = e.message;
+  }
+}
+
+// Lifecycle actions
+async function act(name) {
+  if (window.TI_MM.active && window.TI_MM.ACTIONS[name]) {
+    const target = { contribute:'outFund', expire:'outFund', repay:'outSettle', claim:'outSettle', default:'outSettle', dispute:'outSettle', resolve:'outSettle' }[name] || 'outAction';
+    try {
+      const hash = await TI_MM.ACTIONS[name]();
+      const amt = name === 'contribute' ? document.getElementById('contribAmt').value : (name === 'repay' ? document.getElementById('repayAmt').value : null);
+      await TI_MM.record(name, hash, { fpVal: fp(), amount: amt });
+      out(target, true, `✓ ${name} sent from your wallet${txLink(hash)}`);
+      loadState();
+      loadInvoices();
+    } catch (e) { out(target, false, '✗ ' + (e.shortMessage || e.message)); }
+    return;
+  }
+  const bodies = {
+    confirm: { fp: fp() }, ack: { fp: fp() }, verify: { fp: fp() },
+    start: { fp: fp() }, open: { fp: fp() }, cancel: { fp: fp() },
+    contribute: { fp: fp(), amount: document.getElementById('contribAmt').value },
+    expire: { fp: fp() },
+    repay: { fp: fp(), amount: document.getElementById('repayAmt').value },
+    claim: { fp: fp() }, default: { fp: fp() },
+    dispute: { fp: fp(), evidence: document.getElementById('evidence').value || undefined },
+    resolve: { fp: fp(), resolution: parseInt(document.getElementById('resolution').value), recoveryAmount: document.getElementById('recoveryAmt').value || 0 },
+  };
+  const target = { contribute:'outFund', expire:'outFund', repay:'outSettle', claim:'outSettle', default:'outSettle', dispute:'outSettle', resolve:'outSettle' }[name] || 'outAction';
+  const d = await post('/api/ti/' + name, bodies[name]);
+  out(target, d.ok, d.ok ? `✓ ${name} confirmed on-chain${txLink(d.txHash)}` : '✗ ' + d.error);
+  if (d.ok) { loadState(); loadInvoices(); }
+}
+
+// State viewer
+async function loadState() {
+  const f = fp();
+  if (!f) return out('outAction', false, 'enter a fingerprint first');
+  const r = await fetch('/api/ti/state/' + f);
+  const d = await r.json();
+  if (!d.ok) return out('outAction', false, d.error);
+  const i = d.invoice, fu = d.funding;
+  document.getElementById('stateView').innerHTML = `
+    <div class="kv">
+      <b>Status</b><span><span class="status-pill st-${i.status}">${i.status}</span></span>
+      <b>Issuer</b><span><code>${i.issuer}</code></span>
+      <b>Debtor</b><span><code>${i.debtor}</code></span>
+      <b>Face value</b><span>${i.faceValue} TI-USDC</span>
+      <b>Target</b><span>${i.financingTarget} TI-USDC</span>
+      <b>Fee</b><span>${i.originationFee} TI-USDC (snapshot)</span>
+      <b>Maturity</b><span>${new Date(i.maturity*1000).toISOString().slice(0,10)}</span>
+      <b>Raised</b><span>${fu.raised} / ${fu.target}${fu.finalized ? ' · finalized' : fu.refunded ? ' · refunded' : ''}</span>
+      <b>Repaid</b><span>${d.repaid}</span>
+      ${d.dispute ? `<b>Dispute</b><span>raised by <code>${d.dispute.raisedBy.slice(0,10)}…</code> · ${d.dispute.resolved ? 'resolved' : 'open'}</span>` : ''}
+    </div>`;
+}
+
+async function fundMe() {
+  const d = await post('/api/ti/fund', { amount: 1000 });
+  out('outAction', d.ok, d.ok ? `TI-USDC faucet: +1000${txLink(d.txHash)}` : d.error);
+  if (d.ok) loadInvoices();
+}
+
+function selectFp(f) {
+  document.getElementById('fpInput').value = f;
+  loadState();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function loadInvoices() {
+  try {
+    const r = await fetch('/api/ti/invoices');
+    const d = await r.json();
+    if (!d.ok) return;
+    const invEl = document.getElementById('invoiceList');
+    const histEl = document.getElementById('txHistory');
+    if (!d.invoices.length) {
+      invEl.innerHTML = '<p class="hint">No invoices registered on-chain yet.</p>';
+    } else {
+      invEl.innerHTML = `<table class="ti-table">
+        <tr><th>Ref</th><th>Fingerprint</th><th>Status</th><th>Face / Target</th><th>Raised / Repaid</th><th>Block</th><th>Tx</th><th></th></tr>
+        ${d.invoices.map(i => `<tr>
+          <td><strong>${i.ref || '—'}</strong></td>
+          <td><code>${i.fp.slice(0,12)}…</code></td>
+          <td><span class="status-pill st-${i.status}">${i.status}</span></td>
+          <td>${i.faceValue} / ${i.financingTarget}</td>
+          <td>${i.raised} / ${i.repaid}</td>
+          <td>${i.blockNumber}</td>
+          <td><a href="/verify/${i.txHash}">tx ✓</a></td>
+          <td><button class="ti-btn small ghost" onclick="selectFp('${i.fp}')">Load</button></td>
+        </tr>`).join('')}
+      </table>`;
+    }
+    if (!d.history.length) {
+      histEl.innerHTML = '<p class="hint">No TRUST-INVOICE actions recorded yet.</p>';
+    } else {
+      histEl.innerHTML = `<table class="ti-table">
+        <tr><th>Time</th><th>Action</th><th>Ref / Fingerprint</th><th>Amount</th><th>Actor</th><th>Mode</th><th>Tx</th></tr>
+        ${d.history.map(h => `<tr>
+          <td>${new Date(h.timestamp).toLocaleTimeString()}</td>
+          <td><strong>${h.action}</strong></td>
+          <td>${h.ref ? `<b>${h.ref}</b> ` : ''}${h.fp ? `<code>${h.fp.slice(0,12)}…</code>` : (h.note || '—')}</td>
+          <td>${h.amount != null ? h.amount : '—'}</td>
+          <td>${h.sender || '—'}</td>
+          <td>${h.mode || 'custodial'}</td>
+          <td>${h.txHash ? `<a href="/verify/${h.txHash}">tx ✓</a>` : '—'}</td>
+        </tr>`).join('')}
+      </table>`;
+    }
+  } catch { /* ignore */ }
+}
+loadInvoices();
+// Deep link: /protocol?ref=TX-... or ?ref=0x<fingerprint> auto-loads state.
+(function () {
+  const r = new URLSearchParams(location.search).get('ref');
+  if (r) { document.getElementById('fpInput').value = r; loadState(); }
+})();
+
+// Governance
+async function govPropose() {
+  const action = document.getElementById('govAction').selectedOptions[0].text;
+  const params = document.getElementById('govParams').value || '0x';
+  const d = await post('/api/ti/propose', { action, params });
+  if (d.ok) {
+    document.getElementById('propId').value = d.proposalId;
+    out('outGov', true, `Proposal created${txLink(d.txHash)} — ID copied below. Vote → queue → execute after timelock.`);
+    loadInvoices();
+  } else out('outGov', false, d.error);
+}
+async function govVote(support) {
+  const id = document.getElementById('propId').value.trim();
+  if (window.TI_MM.active) {
+    try {
+      const h = await TI_MM.ACTIONS.govVote(support);
+      await TI_MM.record('vote', h);
+      out('outGov', true, `Vote cast from wallet${txLink(h)}`);
+      loadInvoices();
+    } catch (e) { out('outGov', false, e.message); }
+    return;
+  }
+  const d = await post('/api/ti/vote', { proposalId: id, support });
+  out('outGov', d.ok, d.ok ? `Vote ${support ? 'yes' : 'no'} cast${txLink(d.txHash)}` : d.error);
+  if (d.ok) loadInvoices();
+}
+async function govQueue() {
+  const id = document.getElementById('propId').value.trim();
+  if (window.TI_MM.active) {
+    try {
+      const h = await TI_MM.ACTIONS.govStep('queue');
+      await TI_MM.record('queue', h);
+      out('outGov', true, `Queued${txLink(h)}`);
+      loadInvoices();
+    } catch (e) { out('outGov', false, e.message); }
+    return;
+  }
+  const d = await post('/api/ti/queue', { proposalId: id });
+  out('outGov', d.ok, d.ok ? `Queued on timelock${txLink(d.txHash)} — executable after delay` : d.error);
+  if (d.ok) loadInvoices();
+}
+async function govExecute() {
+  const id = document.getElementById('propId').value.trim();
+  if (window.TI_MM.active) {
+    try {
+      const h = await TI_MM.ACTIONS.govStep('execute');
+      await TI_MM.record('execute', h);
+      out('outGov', true, `Executed${txLink(h)}`);
+      loadInvoices();
+    } catch (e) { out('outGov', false, e.message); }
+    return;
+  }
+  const d = await post('/api/ti/execute', { proposalId: id });
+  out('outGov', d.ok, d.ok ? `Executed${txLink(d.txHash)}` : d.error);
+  if (d.ok) loadInvoices();
+}
+async function govState() {
+  const id = document.getElementById('propId').value.trim();
+  const r = await fetch('/api/ti/govstate/' + id);
+  const d = await r.json();
+  out('outGov', d.ok, d.ok ? `State: <b>${d.state}</b> (id ${d.stateId}) · threshold ${d.params?.proposalThreshold} TIG · period ${d.params?.votingPeriod} blocks` : d.error);
+}
+async function fundGt() {
+  const d = await post('/api/ti/fund-gt', { amount: 1000 });
+  out('outGov', d.ok, d.ok ? `+1000 TIG, self-delegated${txLink(d.txHash)}` : d.error);
+  if (d.ok) loadInvoices();
+}
+async function stakeV() {
+  const d = await post('/api/ti/stake', { amount: document.getElementById('stakeAmt').value || 500 });
+  out('outGov', d.ok, d.ok ? `Staked as verifier${txLink(d.txHash)}` : d.error);
+  if (d.ok) loadInvoices();
+}
+async function unstakeV() {
+  const d = await post('/api/ti/unstake', { amount: document.getElementById('stakeAmt').value || 0 });
+  out('outGov', d.ok, d.ok ? `Unstaked${txLink(d.txHash)}` : d.error);
+  if (d.ok) loadInvoices();
+}
+</script>
+</body>
+</html>

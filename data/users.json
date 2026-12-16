@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Administrator",
+    "email": "admin@transactchain.local",
+    "passwordHash": "$2b$12$FUmvYQP19P6/UvnU08O.1ugJo3xhGcKfu3E51l3hF9F4rYUl5i1x2",
+    "role": "admin",
+    "country": "",
+    "balance": 10000,
+    "_id": "admin@transactchain.local",
+    "_rev": "1-xj902dwtlie",
+    "walletAddress": "0xD5FBc601b10FCAfEb8D8d9376971b8d9aC572Ea9",
+    "walletKeyEnc": "8e3e34cbe611fa1569df9db3.e539ceefff582a8a767779eec8cc24ea.af09d8fab31ec65424ad372c33e1947c1e1af0be84dd5c365273d636f7e692ed67ea59d6919b5f1a79af8d9c043adf7badc77161ee7478332de7d21d19062806"
+  },
+  {
+    "name": "mitmarsh",
+    "email": "mitmarsh@gmail.com",
+    "passwordHash": "$2b$12$8o/vFgR.8s/HChlsbgiFA.NcE/LxkDDD4P3b1P539hyzrv2H.6lWa",
+    "role": "customer",
+    "country": "Australia",
+    "balance": 0,
+    "walletAddress": "0x81Bf9dB03b6EF1821b98be568f21422DEf55592d",
+    "walletKeyEnc": "f4e9c22e4bdd840797c3c42b.f7f17ab56d8a933cb25b7bd2c3c9669b.b03247640746db9c9b1f665abb62636f855e7db45bc421e804c873681781e84e236431c0143d3e009bc75f872da68a171408760b048a4b8327a0f22aa0ced1ea",
+    "_id": "mitmarsh@gmail.com",
+    "_rev": "1-n1q4ceqaezf"
+  },
+  {
+    "name": "rosstaylor",
+    "email": "rosstaylor@gmail.com",
+    "passwordHash": "$2b$12$RGLlgBHFeyoF4ATALuyrWuUdHa9dNx7vjw1xhMVpffZ3X/g797vaK",
+    "role": "customer",
+    "country": "New Zealand",
+    "balance": 0,
+    "walletAddress": "0xE15dBA19ac4De8ee78f81D492c17c0dF15795FD9",
+    "walletKeyEnc": "46c7d055965084ad76c90f11.dfd23d9c0ae7574c4c92dd8daae7b2d8.ab4d42c73bea97558757fa5d2c6ba3e0c47e8aa97ff495558813751dcb13884c3b6a0b319f19d369382adca1ac7c2c22aa65ac5683267d0f6bba543db32c8031",
+    "_id": "rosstaylor@gmail.com",
+    "_rev": "1-1gs1tnoqxsh"
+  },
+  {
+    "name": "ViratKohli",
+    "email": "virat@gmail.com",
+    "passwordHash": "$2b$12$y.ayTo44x0BW1dMvthXy6uYi//mv4yY6moSLY1g9WM3pBTHtPGBrG",
+    "role": "customer",
+    "country": "India",
+    "balance": 0,
+    "walletAddress": "0x3323bB043454ed30a2087b40f459Fd2E1EE05bc2",
+    "walletKeyEnc": "cef8ded0814c65bbd50bf7d8.a037ad477b04bcf2f733c6187213278c.83fae4422c856a79458726709fb25ef8d4e2f7f11d8841823ee4d334aa5b6d5bce4de57b66a78231f821e9613d099fc59b5ae1474e2f3718ee3f68a87e3c5bd3",
+    "_id": "virat@gmail.com",
+    "_rev": "1-z8zaunts62"
+  },
+  {
+    "name": "barklays",
+    "email": "barklays@bank.com",
+    "passwordHash": "$2b$12$xbWrNIGjEr1FIdfbQ8LT6OMyYyO9KvD1eEtW0Rl3Q5kSskftrw1Gi",
+    "role": "customer",
+    "country": "Algeria",
+    "balance": 0,
+    "walletAddress": "0x4be7f9C1e7507042817b269Bb1DF7D87C3dede6E",
+    "walletKeyEnc": "54026000da9226b7a8f3cad4.ae87727f448e9849fd8184177fd41cda.8f2a73e3b82388e34f72da2e66bc18f92c0d554385bd917d972a5a30136420643e64dfd64f50948e1307452838e0d0807341dd2972daa04da159d129a333c94c",
+    "_id": "barklays@bank.com",
+    "_rev": "1-a7o8740odcq"
+  },
+  {
+    "name": "jung",
+    "email": "jung@gmail.com",
+    "passwordHash": "$2b$12$i.FVg76eZHpGS3vwvvjrrOVqueGAoSgeolxMVnre61HZcsDS.XNxG",
+    "role": "customer",
+    "country": "China",
+    "balance": 0,
+    "walletAddress": "0x25C1b39a576F7E9a4b1446A13c36643CcE1780A8",
+    "walletKeyEnc": "72bc8c31a0236ac688e74b0f.1b5564a4474a57c9ee6ab42dceec6d44.58ee9decff26c75d780a37afa5bb716a3a535d801ed167ad863cfd13bf35c9a9cb4a35cfb092a11c71b56ef0ce404d379147c044c251389472d2e9c17dd9b693",
+    "_id": "jung@gmail.com",
+    "_rev": "1-4unhpr3b9a6"
+  },
+  {
+    "name": "jung",
+    "email": "jung1@gmail.com",
+    "passwordHash": "$2b$12$DqcURkIJOKlF.eHQKI3rtekUD6hXs33BfyXYkR6Gb/B71esB8BgVq",
+    "role": "customer",
+    "country": "China",
+    "balance": 0,
+    "walletAddress": "0x21f4Ae071651b727B80447ea14a87f9Ea090c512",
+    "walletKeyEnc": "3f7639a36842cf2d0dd07355.0c93dd0a1db31209dec0425af60bb073.2eaccb75eebf7fb1ac47b47059448ac2b9fa6843c41b5adbe578495eaa903b8ed74895b4aae11a0d21a5e5086704fabbfb4590fb3489773ae22614b8d2716d86",
+    "_id": "jung1@gmail.com",
+    "_rev": "1-w3nyeibudkk"
+  }
+]

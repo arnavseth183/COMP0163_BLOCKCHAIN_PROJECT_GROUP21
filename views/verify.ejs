@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TransactChain &amp; TRUST-INVOICE</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><h1>Transaction Verification</h1></header>
+  <main>
+    <p>Hash: <code><%= txHash %></code></p>
+
+    <% if (found) { %>
+      <div class="msg"><%= receipt.status === "SUCCESS" ? "✅ Verified — mined on-chain" : "❌ Failed transaction" %></div>
+      <table border="1" cellpadding="8" style="border-collapse:collapse">
+        <tr><th align="left">Status</th><td><strong><%= receipt.status %></strong></td></tr>
+        <tr><th align="left">Block number</th><td><%= receipt.blockNumber %></td></tr>
+        <% if (receipt.blockHash) { %><tr><th align="left">Block hash</th><td><code><%= receipt.blockHash.slice(0,18) %>…</code></td></tr><% } %>
+        <% if (receipt.transactionIndex != null) { %><tr><th align="left">Tx index in block</th><td><%= receipt.transactionIndex %></td></tr><% } %>
+        <tr><th align="left">Confirmations</th><td><%= receipt.confirmations %></td></tr>
+        <tr><th align="left">Gas used</th><td><%= receipt.gasUsed %><% if (receipt.gasUsedPct) { %> (<%= receipt.gasUsedPct %>% of limit)<% } %></td></tr>
+        <% if (receipt.effectiveGasPrice) { %><tr><th align="left">Effective gas price</th><td><%= receipt.effectiveGasPrice %> gwei</td></tr><% } %>
+        <tr><th align="left">Event logs</th><td><%= receipt.logs %></td></tr>
+        <% if (receipt.contractAddress) { %><tr><th align="left">Contract created</th><td><code><%= receipt.contractAddress %></code></td></tr><% } %>
+        <% if (receipt.blockTimestamp) { %>
+        <tr><th align="left">Block timestamp</th><td><%= new Date(receipt.blockTimestamp * 1000).toISOString() %></td></tr>
+        <% } %>
+      </table>
+
+      <% if (transfers && transfers.length) { %>
+      <h3>Token transfers</h3>
+      <table border="1" cellpadding="8" style="border-collapse:collapse">
+        <tr><th align="left">Token</th><th align="left">From</th><th align="left">To</th><th align="right">Amount</th></tr>
+        <% transfers.forEach(function(t){ %>
+        <tr>
+          <td><code><%= t.token.slice(0,10) %>…</code></td>
+          <td><code><%= t.from %></code></td>
+          <td><code><%= t.to %></code></td>
+          <td align="right"><strong><%= t.value %></strong></td>
+        </tr>
+        <% }) %>
+      </table>
+      <% } %>
+
+      <% if (tx) { %>
+      <h3>Transaction details</h3>
+      <table border="1" cellpadding="8" style="border-collapse:collapse">
+        <tr><th align="left">From</th><td><code><%= tx.from %></code></td></tr>
+        <tr><th align="left">To</th><td><code><%= tx.to || "(contract creation)" %></code></td></tr>
+        <tr><th align="left">Nonce</th><td><%= tx.nonce %></td></tr>
+        <tr><th align="left">Value sent</th><td><%= tx.value %> ETH<% if (tx.valueRaw !== "0") { %> (<code><%= tx.valueRaw %> wei</code>)<% } %></td></tr>
+        <% if (tx.type != null) { %><tr><th align="left">Tx type</th><td><%= tx.type %></td></tr><% } %>
+        <% if (tx.chainId) { %><tr><th align="left">Chain ID</th><td><%= tx.chainId %></td></tr><% } %>
+        <% if (tx.gasLimit) { %><tr><th align="left">Gas limit</th><td><%= tx.gasLimit %></td></tr><% } %>
+        <% if (tx.maxFeePerGas) { %><tr><th align="left">Max fee / gas</th><td><%= tx.maxFeePerGas %> gwei</td></tr><% } %>
+        <% if (tx.data) { %><tr><th align="left">Input data</th><td><code style="word-break:break-all"><%= tx.data.slice(0,140) %><%= tx.data.length > 140 ? '…' : '' %></code></td></tr><% } %>
+      </table>
+      <% } %>
+
+      <p><em>This transaction is included in block <strong><%= receipt.blockNumber %></strong>
+      on the local EVM ledger (chainId 31337). Raw state is queryable via the
+      JSON-RPC endpoint at <code>http://127.0.0.1:8545</code> using
+      <code>eth_getTransactionReceipt</code>.</em></p>
+    <% } else { %>
+      <p><strong>Not found on-chain.</strong> No transaction receipt exists for this
+      hash on the current ledger — it may be pending, invalid, or from a
+      different chain.</p>
+      <% if (error) { %><p class="error"><%= error %></p><% } %>
+    <% } %>
+
+    <p>
+      <a href="/protocol">&larr; TRUST-INVOICE Console</a> ·
+      <a href="/dashboard">Dashboard</a> ·
+      <a href="/explorer">Block Explorer</a>
+    </p>
+  </main>
+</body>
+</html>

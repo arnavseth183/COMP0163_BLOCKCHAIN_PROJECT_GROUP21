@@ -1,0 +1,22 @@
+[
+  {
+    "id": "a0f0f224-e13d-4b62-a234-be83d0e308c3",
+    "username": "Alice",
+    "email": "alice@ex.com",
+    "password": "ALICE",
+    "role": "customer",
+    "address": "0x8d406fe2bd584d3083886a42b07575a6",
+    "balance": 10050,
+    "createdAt": "2025-10-22T10:57:19.282Z"
+  },
+  {
+    "id": "3a4cbfd2-e100-4fa2-9158-0e215d942119",
+    "username": "BankOne",
+    "email": "bankone@bank.com",
+    "password": "BANK",
+    "role": "bank",
+    "address": "0x10fe8b417fd5462aa3b8e0900767e710",
+    "balance": 9950,
+    "createdAt": "2025-10-22T10:58:29.942Z"
+  }
+]

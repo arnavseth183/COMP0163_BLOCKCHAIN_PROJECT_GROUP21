@@ -1,0 +1,12 @@
+[
+  {
+    "id": "TX-f3db9760-4a7d-4905-a1b8-a341f6806da2",
+    "fromAddress": "0x10fe8b417fd5462aa3b8e0900767e710",
+    "fromEmail": "bankone@bank.com",
+    "toAddress": "0x8d406fe2bd584d3083886a42b07575a6",
+    "toEmail": "alice@ex.com",
+    "amount": 50,
+    "timestamp": "2025-10-22T10:58:51.045Z",
+    "note": "FOR THE ENTIRE TRANSACTION"
+  }
+]
